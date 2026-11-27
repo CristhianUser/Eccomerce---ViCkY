@@ -1,0 +1,15 @@
+spring.application.name=api
+spring.datasource.url =jdbc:postgresql://localhost:5432/service_01
+spring.datasource.username =CAMBIAR
+spring.datasource.password =CAMBIAR
+spring.datasource.driver-class-name =org.postgresql.Driver
+spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect
+spring.jpa.hibernate.ddl-auto =update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql = true
+spring.data.redis.host=localhost
+spring.data.redis.port=6379
+key.security =CAMBIAR
+reniec.api.url = https://api.decolecta.com
+reniec.api.key =CAMBIAR
+cloudinary.api.key =CAMBIAR

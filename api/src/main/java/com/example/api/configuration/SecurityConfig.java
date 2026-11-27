@@ -1,0 +1,96 @@
+package com.example.api.configuration;
+
+import com.example.api.agregates.constants.MapString;
+import com.example.api.entity.Role;
+import com.example.api.service.UserService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
+
+@Configuration
+@EnableWebSecurity
+@RequiredArgsConstructor
+public class SecurityConfig {
+
+    private final UserService userService;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception{
+
+        httpSecurity.csrf(csrf -> csrf.disable())
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(MapString.ENDPOINT_AUTHENTICATION).permitAll()
+                        .requestMatchers("/api/v1/key/**").permitAll()
+                        .requestMatchers("/error").permitAll() // si no, cualquier 500 llega como 403
+                        // Catálogo público: solo lectura
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, MapString.ENDPOINT_PRODUCTS).permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.PATCH, "/api/v1/products/variante/*/stock").hasAuthority(Role.Permiso.STOCK_ACTUALIZAR.name())
+                        .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/products/variante/*").hasAuthority(Role.Permiso.VARIANTE_ELIMINAR.name())
+                        .requestMatchers(MapString.ENDPOINT_PRODUCTS).hasAuthority(Role.Permiso.PRODUCTO_CREAR.name())
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/orders/**").hasAuthority(Role.Permiso.PEDIDO_VER.name())
+                        .requestMatchers("/api/v1/orders/**").hasAuthority(Role.Permiso.PEDIDO_CREAR.name())
+                        .requestMatchers("/api/v1/metodo-pago/**").hasAuthority(Role.Permiso.METODO_PAGO_GESTIONAR.name())
+                        .requestMatchers("/api/v1/admin/roles/**", "/api/v1/admin/permisos/**",
+                                "/api/v1/admin/users/*/permisos", "/api/v1/admin/users/*/roles").hasAuthority(Role.Permiso.PERMISOS_GESTIONAR.name())
+                        .requestMatchers("/api/v1/admin/**", "/api/v1/users/**").hasAuthority(Role.Permiso.USUARIO_LISTAR.name())
+                        .requestMatchers("/api/v1/manager/**").hasAuthority(Role.MANAGER.name())
+                        .anyRequest().authenticated())
+                .sessionManagement(manager ->
+                        manager.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authenticationProvider(authenticationProvider())
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+        return httpSecurity.build();
+    }
+
+    //ENCRIPTACION DE CONTRASEÑA
+    @Bean
+    public PasswordEncoder passwordEncoder(){
+        return new BCryptPasswordEncoder();
+    }
+
+    //VERIFICA LAS CREDENCIALES DEL USUARIO
+    @Bean
+    public AuthenticationProvider authenticationProvider() {
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userService.userDetailsService());
+        authProvider.setPasswordEncoder(passwordEncoder());
+        return authProvider;
+    }
+
+    //CAPTURA LAS CREDENCIALES DEL USUARIO
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource(){
+        CorsConfiguration corsConfiguration = new CorsConfiguration();
+        corsConfiguration.setAllowedOriginPatterns(List.of("*"));
+        corsConfiguration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE","OPTIONS","PATCH"));
+        corsConfiguration.setAllowedHeaders(List.of("*"));
+        corsConfiguration.setAllowCredentials(true);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", corsConfiguration);
+        return source;
+    }
+
+}

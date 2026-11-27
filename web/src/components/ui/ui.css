@@ -1,0 +1,375 @@
+/* Estilos del kit global (components/ui). Usa las variables de :root en index.css. */
+
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.ui-label {
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ui-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.ui-error {
+  font-size: 0.75rem;
+  color: var(--danger);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.input-invalid {
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 3px var(--danger-soft) !important;
+}
+
+textarea.input {
+  resize: vertical;
+  min-height: 5.5rem;
+  height: auto;
+  padding: 0.75rem 0.875rem;
+  line-height: 1.5;
+}
+
+.ui-form-grid {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: 1fr;
+  margin-bottom: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .ui-form-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+  .ui-form-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .ui-form-grid.cols-4 { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (min-width: 1024px) {
+  .ui-form-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+}
+
+.ui-page-header, .ui-section-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.ui-page-header {
+  margin-bottom: 2.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.ui-section-title {
+  margin-bottom: 1.25rem;
+}
+
+.ui-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 3.5vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.ui-section-title h2,
+.ui-modal-header h2 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.ui-subtitle {
+  color: var(--text-muted);
+  font-size: 0.925rem;
+  margin-top: 0.35rem;
+  line-height: 1.5;
+  font-weight: 300;
+}
+
+.ui-actions {
+  display: flex;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.card + .card {
+  margin-top: 1.75rem;
+}
+
+.card-flush {
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.ui-card-footer {
+  border-top: 1px solid var(--border);
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+}
+
+.ui-alert {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ui-alert-close {
+  background: none;
+  border: 0;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  color: inherit;
+  opacity: 0.65;
+  padding: 0 0.25rem;
+  transition: opacity 0.15s ease;
+}
+
+.ui-alert-close:hover {
+  opacity: 1;
+}
+
+.ui-spinner {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  border: 2px solid rgba(181, 101, 61, 0.2);
+  border-top-color: var(--accent);
+  animation: ui-spin 0.7s linear infinite;
+}
+
+.ui-spinner-sm {
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-right: 0.375rem;
+  vertical-align: -2px;
+}
+
+@keyframes ui-spin {
+  to { transform: rotate(360deg); }
+}
+
+.ui-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  justify-content: center;
+  padding: 4rem 0;
+  color: var(--text-muted);
+  font-size: 0.925rem;
+}
+
+.ui-empty {
+  text-align: center;
+  padding: 4rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  background-color: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.ui-empty-title {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ui-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(31, 26, 23, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  animation: ui-fade 0.2s ease-out;
+}
+
+.ui-modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-height: calc(100vh - 2.5rem);
+  display: flex;
+  flex-direction: column;
+  animation: ui-pop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.ui-modal-sm { max-width: 440px; }
+.ui-modal-md { max-width: 580px; }
+.ui-modal-lg { max-width: 820px; }
+
+.ui-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.5rem 1.75rem 0.5rem;
+}
+
+.ui-modal-body {
+  padding: 1.25rem 1.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ui-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1.25rem 1.75rem;
+  border-top: 1px solid var(--border);
+  background-color: var(--bg-subtle);
+}
+
+@keyframes ui-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ui-pop {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ---------- Scrollbars globales ---------- */
+html,
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbbfb2 var(--bg);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+  border-radius: var(--radius-full, 9999px);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #cbbfb2;
+  border-radius: var(--radius-full, 9999px);
+  border: 2px solid var(--bg);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #a89a8c;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--accent);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.scroll-thin,
+.ui-modal-body,
+.table-responsive,
+.tabs,
+textarea.input {
+  scrollbar-width: thin;
+  scrollbar-color: #cbbfb2 var(--bg);
+  overscroll-behavior: contain;
+}
+
+.scroll-thin::-webkit-scrollbar,
+.ui-modal-body::-webkit-scrollbar,
+.table-responsive::-webkit-scrollbar,
+.tabs::-webkit-scrollbar,
+textarea.input::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.scroll-thin::-webkit-scrollbar-track,
+.ui-modal-body::-webkit-scrollbar-track,
+.table-responsive::-webkit-scrollbar-track,
+.tabs::-webkit-scrollbar-track,
+textarea.input::-webkit-scrollbar-track {
+  background: var(--bg);
+  border-radius: var(--radius-full, 9999px);
+}
+
+.scroll-thin::-webkit-scrollbar-thumb,
+.ui-modal-body::-webkit-scrollbar-thumb,
+.table-responsive::-webkit-scrollbar-thumb,
+.tabs::-webkit-scrollbar-thumb,
+textarea.input::-webkit-scrollbar-thumb {
+  background-color: #cbbfb2;
+  border-radius: var(--radius-full, 9999px);
+  border: 2px solid var(--bg);
+}
+
+.scroll-thin::-webkit-scrollbar-thumb:hover,
+.ui-modal-body::-webkit-scrollbar-thumb:hover,
+.table-responsive::-webkit-scrollbar-thumb:hover,
+.tabs::-webkit-scrollbar-thumb:hover,
+textarea.input::-webkit-scrollbar-thumb:hover {
+  background-color: #a89a8c;
+}
+
+.scroll-thin::-webkit-scrollbar-thumb:active,
+.ui-modal-body::-webkit-scrollbar-thumb:active,
+.table-responsive::-webkit-scrollbar-thumb:active,
+.tabs::-webkit-scrollbar-thumb:active,
+textarea.input::-webkit-scrollbar-thumb:active {
+  background-color: var(--accent);
+}
+
+.table-responsive {
+  overflow-x: auto;
+  padding-bottom: 0.35rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  .scroll-thin,
+  .ui-modal-body,
+  .table-responsive {
+    scroll-behavior: auto;
+  }
+
+  .ui-alert-close,
+  .ui-modal-backdrop,
+  .ui-modal {
+    transition: none;
+    animation: none;
+  }
+}
