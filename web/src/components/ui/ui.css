@@ -113,6 +113,13 @@ textarea.input {
   margin-top: 1.75rem;
 }
 
+/* En rejillas el espacio lo da el gap: sin esto la 2.ª card de cada fila queda más abajo */
+.grid > .card + .card,
+.product-grid > .card + .card,
+.perm-modules-grid > .card + .card {
+  margin-top: 0;
+}
+
 .card-flush {
   padding: 0 !important;
   overflow: hidden;
@@ -132,6 +139,16 @@ textarea.input {
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
+}
+
+.alert-warning {
+  padding: 0.875rem 1.15rem;
+  border-radius: var(--radius-md);
+  background-color: var(--warning-soft);
+  border: 1px solid rgba(194, 120, 3, 0.25);
+  color: var(--warning);
+  font-size: 0.875rem;
+  margin-bottom: 1.25rem;
 }
 
 .ui-alert-close {
@@ -373,3 +390,16 @@ textarea.input::-webkit-scrollbar-thumb:active {
     animation: none;
   }
 }
+
+/* MAPA PIN (components/ui/MapaPin.tsx) */
+.mapa-pin { display: flex; flex-direction: column; gap: .5rem; }
+.mapa-pin-barra { display: flex; gap: .5rem; }
+.mapa-pin-barra .input { flex: 1; min-width: 0; }
+.mapa-pin-mapa { width: 100%; border-radius: var(--radius-md, 12px); border: 1px solid var(--border); overflow: hidden; z-index: 0; }
+.mapa-pin-hint { margin: 0; font-size: .8rem; color: var(--text-muted, #888); }
+.mapa-pin-icono span {
+  display: block; width: 28px; height: 28px; border-radius: 50% 50% 50% 0;
+  background: var(--accent, #e11d48); border: 3px solid #fff; transform: rotate(-45deg);
+  box-shadow: 0 2px 6px rgba(0,0,0,.4);
+}
+@media (max-width: 600px) { .mapa-pin-barra { flex-wrap: wrap; } }

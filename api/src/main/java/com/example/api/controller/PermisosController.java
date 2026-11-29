@@ -35,10 +35,46 @@ public class PermisosController {
     public record PermisosRequest(Set<String> permisos) {}
     public record AjustesRequest(Set<String> extra, Set<String> denegados) {}
     public record RolesRequest(Set<String> roles) {}
+    // estado: "rol" = sigue a sus roles, "permitir" = extra, "denegar" = denegado; tiene = permiso efectivo
+    public record UsuarioAsignado(Long idUser, String nombreCompleto, String email, Set<String> roles,
+                                  boolean porRol, String estado, boolean tiene) {}
+    public record Asignaciones(String codigo, List<RolAdmin> rolesConPermiso, List<UsuarioAsignado> usuarios) {}
+    public record EstadoRequest(String estado) {}
 
     @GetMapping("/permisos/catalogo")
     public List<PermisoInfo> catalogo() {
         return Arrays.stream(Role.Permiso.values()).map(p -> new PermisoInfo(p.name(), p.getModulo(), p.getDescripcion())).toList();
+    }
+
+    // Quién tiene un permiso: roles que lo incluyen y todos los usuarios con su estado para ese permiso
+    @GetMapping("/permisos/{codigo}/asignaciones")
+    @Transactional(readOnly = true)
+    public Asignaciones asignaciones(@PathVariable String codigo) {
+        validarPermisos(Set.of(codigo));
+        List<RolAdmin> rs = rolRepository.findAll().stream().filter(r -> r.getPermisos().contains(codigo))
+                .sorted(Comparator.comparing(Rol::getIdRol)).map(PermisosController::rolAdmin).toList();
+        // shortcut: carga todos los usuarios en memoria; paginar si pasan de unos miles
+        List<UsuarioAsignado> us = userRepository.findAll().stream().map(u -> asignado(u, codigo))
+                .sorted(Comparator.comparing(UsuarioAsignado::tiene).reversed().thenComparing(UsuarioAsignado::nombreCompleto, Comparator.nullsLast(String::compareToIgnoreCase)))
+                .toList();
+        return new Asignaciones(codigo, rs, us);
+    }
+
+    @PutMapping("/users/{idUser}/permisos/{codigo}")
+    @Transactional
+    @CacheEvict(value = "usuarios", allEntries = true)
+    public UsuarioAsignado estadoPermiso(@PathVariable Long idUser, @PathVariable String codigo, @RequestBody EstadoRequest body, @AuthenticationPrincipal Usuario yo) {
+        validarPermisos(Set.of(codigo));
+        Usuario u = buscar(idUser);
+        String estado = body == null ? null : body.estado();
+        if (!Set.of("rol", "permitir", "denegar").contains(estado)) throw bad("Estado inválido: usa rol, permitir o denegar");
+        u.getPermisosExtra().remove(codigo);
+        u.getPermisosDenegados().remove(codigo);
+        if ("permitir".equals(estado)) u.getPermisosExtra().add(codigo);
+        if ("denegar".equals(estado)) u.getPermisosDenegados().add(codigo);
+        userRepository.save(u);
+        noQuedarmeSinAcceso(yo.getIdUser());
+        return asignado(u, codigo);
     }
 
     @GetMapping("/roles")
@@ -122,6 +158,14 @@ public class PermisosController {
     private static ResponseStatusException bad(String m) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, m); }
 
     private static RolAdmin rolAdmin(Rol r) { return new RolAdmin(r.getIdRol(), r.getNombreRol(), new TreeSet<>(r.getPermisos())); }
+
+    private static UsuarioAsignado asignado(Usuario u, String codigo) {
+        boolean porRol = u.getRoles().stream().anyMatch(r -> r.getPermisos().contains(codigo));
+        String estado = u.getPermisosDenegados().contains(codigo) ? "denegar" : u.getPermisosExtra().contains(codigo) ? "permitir" : "rol";
+        return new UsuarioAsignado(u.getIdUser(), u.getNombreCompleto(), u.getEmail(),
+                u.getRoles().stream().map(Rol::getNombreRol).collect(Collectors.toCollection(TreeSet::new)),
+                porRol, estado, u.permisosEfectivos().contains(codigo));
+    }
 
     private static PermisosUsuario permisosUsuario(Usuario u) {
         Set<String> deRol = u.getRoles().stream().flatMap(r -> r.getPermisos().stream()).collect(Collectors.toCollection(TreeSet::new));

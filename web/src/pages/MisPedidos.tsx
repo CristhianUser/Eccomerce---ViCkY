@@ -4,6 +4,7 @@ import { Alert, Badge, Button, Card, EmptyState, Loading, PageHeader } from '../
 import { api, ApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import type { Venta } from '../lib/types'
+import './admin/admin.css'
 
 export function MisPedidos() {
   const { me, puede } = useAuth()
@@ -87,6 +88,7 @@ export function MisPedidos() {
               <tr>
                 <th>Código</th>
                 <th>Fecha</th>
+                <th>Entrega</th>
                 <th>Método de pago</th>
                 <th>Estado</th>
                 <th>Artículos</th>
@@ -111,8 +113,48 @@ export function MisPedidos() {
                       : '-'}
                   </td>
                   <td>
-                    {pedido.pago?.metodo?.medioPago?.nombreMedio ?? 'Pago'}{' '}
-                    <span className="muted">({pedido.pago?.metodo?.datosPago})</span>
+                    {pedido.direccionEntrega ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', fontSize: '0.85rem' }}>
+                        <strong>{pedido.direccionEntrega}</strong>
+                        {pedido.referenciaEntrega && (
+                          <span className="muted" style={{ fontSize: '0.78rem' }}>Ref: {pedido.referenciaEntrega}</span>
+                        )}
+                        {pedido.sede && (
+                          <span className="muted" style={{ fontSize: '0.78rem' }}>Sede: {pedido.sede.nombre}</span>
+                        )}
+                        <span className="muted" style={{ fontSize: '0.78rem' }}>
+                          {pedido.costoEnvio === 0 ? 'Envío: Gratis' : `Envío: S/ ${pedido.costoEnvio?.toFixed(2)}`}
+                          {pedido.minutosMin != null && pedido.minutosMax != null && (
+                            <> · Llega en {pedido.minutosMin}–{pedido.minutosMax} min</>
+                          )}
+                        </span>
+                      </div>
+                    ) : null}
+                  </td>
+                  <td>
+                    {pedido.pago?.metodo ? (
+                      <>
+                        {pedido.pago.metodo.medioPago?.nombreMedio ?? 'Pago'}{' '}
+                        <span className="muted">({pedido.pago.metodo.datosPago})</span>
+                      </>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', alignItems: 'flex-start' }}>
+                        <span>Mercado Pago</span>
+                        {pedido.aprobado === null && pedido.mpInitPoint && pedido.mpEstado !== 'approved' && (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={() => {
+                              if (pedido.mpInitPoint) {
+                                window.location.href = pedido.mpInitPoint
+                              }
+                            }}
+                          >
+                            Pagar ahora
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </td>
                   <td>
                     <Badge
@@ -130,6 +172,16 @@ export function MisPedidos() {
                         ? 'Rechazado'
                         : 'Pendiente'}
                     </Badge>
+                    {pedido.aprobado === false && pedido.motivoRechazo && (
+                      <div className="order-reject-reason">
+                        Motivo: {pedido.motivoRechazo}
+                      </div>
+                    )}
+                    {pedido.aprobado === null && (
+                      <div className="order-pending-note">
+                        En revisión
+                      </div>
+                    )}
                   </td>
                   <td>
                     <ul className="order-items-list">

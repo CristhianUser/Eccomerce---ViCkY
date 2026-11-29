@@ -10,6 +10,9 @@ El backend no revisa el **rol**, revisa el **permiso**. Cada rol trae permisos i
 |---|---|:-:|:-:|:-:|
 | `PEDIDO_CREAR` | Comprar (confirmar pedido) | ✅ | ✅ | ✅ |
 | `PEDIDO_VER` | Ver Mis pedidos | ✅ | ✅ | ✅ |
+| `PEDIDO_VER_TODOS` | Ver el módulo Pedidos (todos los pedidos) | ❌ | ✅ | ✅ |
+| `PEDIDO_APROBAR` | Aprobar o rechazar pedidos (rechazar exige motivo y devuelve el stock) | ❌ | ❌ | ✅ |
+| `SEDE_GESTIONAR` | Ver el módulo Sedes y gestionar las sedes | ❌ | ❌ | ✅ |
 | `METODO_PAGO_GESTIONAR` | Agregar y eliminar métodos de pago | ✅ | ✅ | ✅ |
 | `PRODUCTO_VER` | Ver el módulo Productos del panel (solo front) | — | ✅ | ✅ |
 | `PRODUCTO_CREAR` | Crear, editar y eliminar productos y variantes | — | ✅ | ✅ |
@@ -33,6 +36,7 @@ El backend no revisa el **rol**, revisa el **permiso**. Cada rol trae permisos i
 | GET | `/products/categorias` | Lista de categorías |
 | GET | `/products/generos` | Lista de géneros |
 | GET | `/key/generate` | Genera una clave HS512 (utilidad de desarrollo) |
+| POST | `/chat` | Chat de stock: `{mensaje, historial}` → `{respuesta, productos, conIa}`. Máx. 10 mensajes/min por IP (429) |
 
 ## USER — cliente de la tienda
 
@@ -41,11 +45,22 @@ Todo lo público, más:
 | Método | Ruta | Permiso |
 |---|---|---|
 | GET | `/cuenta/me` | cualquier usuario logueado |
-| POST | `/orders/crear-pedido` | `PEDIDO_CREAR` |
+| POST | `/orders/crear-pedido` | `PEDIDO_CREAR` — exige `metodoSeleccionado` y `direccionId`; el total incluye el envío |
+| GET/POST | `/direcciones` | `PEDIDO_CREAR` (solo las suyas) |
+| DELETE | `/direcciones/{id}` | `PEDIDO_CREAR` (solo las suyas) |
+| GET | `/direcciones/{id}/envio?subtotal=` | `PEDIDO_CREAR` — sede más cercana, km, costo y tiempo (reglas en `docs/specs/2026-11-28-sedes-envio.md`) |
+| GET/POST | `/sedes` | `SEDE_GESTIONAR` |
+| PUT/DELETE | `/sedes/{id}` | `SEDE_GESTIONAR` (DELETE solo la desactiva) |
+| GET | `/orders/todos` | `PEDIDO_VER_TODOS` |
+| PATCH | `/orders/{id}/revision` | `PEDIDO_APROBAR` — body `{"aprobado":false,"motivo":"10 a 500 caracteres"}` |
+| POST | `/orders/pagar-mp` | `PEDIDO_CREAR` — crea el pedido pendiente y devuelve `mpInitPoint` (link de Mercado Pago) |
+| POST | `/orders/pagar-tarjeta` | `PEDIDO_CREAR` — pago con tarjeta dentro de la tienda (token del Card Payment Brick); 402 si la tarjeta se rechaza |
+| POST | `/orders/{id}/mp-confirmar?paymentId=` | `PEDIDO_CREAR` (solo los suyos) — consulta el pago a MP y aprueba si cuadra |
+| POST | `/mp/webhook` | público — aviso de Mercado Pago; el pago se re-consulta a MP |
 | GET | `/orders/**` | `PEDIDO_VER` |
 | GET | `/metodo-pago/medios` | `METODO_PAGO_GESTIONAR` |
 | GET | `/metodo-pago` | `METODO_PAGO_GESTIONAR` (solo los suyos) |
-| POST | `/metodo-pago` | `METODO_PAGO_GESTIONAR` |
+| POST | `/metodo-pago` | `METODO_PAGO_GESTIONAR` — tarjeta/cuenta se guarda como `•••• 1234`; Yape/Plin exige celular de 9 dígitos |
 | DELETE | `/metodo-pago/{id}` | `METODO_PAGO_GESTIONAR` (solo los suyos) |
 
 ## MANAGER — gestiona el catálogo
@@ -74,6 +89,8 @@ Todo lo de MANAGER, más:
 | GET | `/admin/roles` | `PERMISOS_GESTIONAR` |
 | PUT | `/admin/roles/{idRol}/permisos` | `PERMISOS_GESTIONAR` (el rol ADMIN no puede perder este permiso) |
 | GET | `/admin/users/{idUser}/permisos` | `PERMISOS_GESTIONAR` |
+| GET | `/admin/permisos/{codigo}/asignaciones` | `PERMISOS_GESTIONAR` (roles y usuarios de un permiso) |
+| PUT | `/admin/users/{idUser}/permisos/{codigo}` | `PERMISOS_GESTIONAR` (body `{estado: rol|permitir|denegar}`) |
 | PUT | `/admin/users/{idUser}/permisos` | `PERMISOS_GESTIONAR` (permisos extra / denegados del usuario) |
 | PUT | `/admin/users/{idUser}/roles` | `PERMISOS_GESTIONAR` |
 

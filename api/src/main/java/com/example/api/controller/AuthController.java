@@ -27,6 +27,12 @@ public class AuthController {
         return ResponseEntity.ok(authService.signupAdmin(signupRequest));
     }
 
+    // Body: {"refreshToken": "..."} → {token, refreshToken} nuevos
+    @PostMapping("/refresh")
+    public ResponseEntity<SigninResponse> refresh(@RequestBody java.util.Map<String, String> body) {
+        return ResponseEntity.ok(authService.refrescar(body == null ? null : body.get("refreshToken")));
+    }
+
     @PostMapping("/signIn")
     private ResponseEntity<SigninResponse> login(@RequestBody SigninRequest signinRequest){
         return ResponseEntity.ok(authService.signIn(signinRequest));

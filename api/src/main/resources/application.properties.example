@@ -13,3 +13,11 @@ key.security =CAMBIAR
 reniec.api.url = https://api.decolecta.com
 reniec.api.key =CAMBIAR
 cloudinary.api.key =CAMBIAR
+# Chat de stock (Gemini, plan gratis: no activar facturación)
+gemini.api.key = ${GEMINI_API_KEY:}
+gemini.model = gemini-flash-lite-latest
+# Mercado Pago Checkout Pro: el token va solo en variable de entorno, nunca en git
+mercadopago.access-token = ${MERCADOPAGO_ACCESS_TOKEN:}
+app.front-url = ${FRONT_URL:http://localhost:5173}
+# URL https pública del API para el webhook; vacía en local (el pago se confirma al volver a la tienda)
+app.api-public-url = ${API_PUBLIC_URL:}

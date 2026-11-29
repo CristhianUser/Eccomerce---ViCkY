@@ -47,7 +47,11 @@ public class MetodoController {
         MetodoPago metodo = new MetodoPago();
         metodo.setPagoUsuario(userRepository.findByEmail(auth.getName()));
         metodo.setMedioPago(medio);
-        metodo.setDatosPago(datos.toString().trim());
+        try {
+            metodo.setDatosPago(MetodoPago.protegerDatos(medio.getNombreMedio(), datos.toString()));
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
         return metodoPagoRepository.save(metodo);
     }
 

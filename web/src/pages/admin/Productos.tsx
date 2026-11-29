@@ -17,6 +17,7 @@ import {
   Modal,
   Select,
   Textarea,
+  IconButton,
 } from '../../components/ui'
 
 export function Productos() {
@@ -516,34 +517,23 @@ export function Productos() {
                       <td>
                         <div className="admin-row-actions">
                           <Can permiso="PRODUCTO_VER">
-                            <Button
-                              size="sm"
+                            <IconButton
+                              label={activo ? 'Variantes visibles' : 'Ver variantes'}
                               variant={activo ? 'primary' : 'ghost'}
                               onClick={() => seleccionarProducto(p)}
                             >
                               <Layers size={18} strokeWidth={1.5} className="admin-icon" />
-                              {activo ? 'Seleccionado' : 'Ver variantes'}
-                            </Button>
+                            </IconButton>
                           </Can>
                           <Can permiso="PRODUCTO_CREAR">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => abrirEditarProducto(p)}
-                            >
+                            <IconButton label="Editar producto" variant="edit" onClick={() => abrirEditarProducto(p)}>
                               <Pencil size={18} strokeWidth={1.5} className="admin-icon" />
-                              Editar
-                            </Button>
+                            </IconButton>
                           </Can>
                           <Can permiso="PRODUCTO_CREAR">
-                            <Button
-                              size="sm"
-                              variant="danger"
-                              onClick={() => setProductoAEliminar(p)}
-                            >
+                            <IconButton label="Eliminar producto" variant="danger" onClick={() => setProductoAEliminar(p)}>
                               <Trash2 size={18} strokeWidth={1.5} className="admin-icon" />
-                              Eliminar
-                            </Button>
+                            </IconButton>
                           </Can>
                         </div>
                       </td>
@@ -627,13 +617,14 @@ export function Productos() {
                               }
                             />
                             <Can permiso="STOCK_ACTUALIZAR">
-                              <Button
-                                size="sm"
+                              <IconButton
+                                label="Guardar stock"
+                                variant="success"
                                 loading={guardandoStock === v.codigoVariante}
                                 onClick={() => void handleGuardarStock(v.codigoVariante)}
                               >
-                                Guardar
-                              </Button>
+                                {guardandoStock !== v.codigoVariante && <Save size={18} strokeWidth={1.5} className="admin-icon" />}
+                              </IconButton>
                             </Can>
                           </div>
                         ) : (
@@ -643,24 +634,14 @@ export function Productos() {
                       <td>
                         <div className="admin-row-actions">
                           <Can permiso="PRODUCTO_CREAR">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => abrirEditarVariante(v)}
-                            >
+                            <IconButton label="Editar variante" variant="edit" onClick={() => abrirEditarVariante(v)}>
                               <Pencil size={18} strokeWidth={1.5} className="admin-icon" />
-                              Editar
-                            </Button>
+                            </IconButton>
                           </Can>
                           <Can permiso="VARIANTE_ELIMINAR">
-                            <Button
-                              variant="danger"
-                              size="sm"
-                              onClick={() => setConfirmandoEliminar(v.codigoVariante)}
-                            >
+                            <IconButton label="Eliminar variante" variant="danger" onClick={() => setConfirmandoEliminar(v.codigoVariante)}>
                               <Trash2 size={18} strokeWidth={1.5} className="admin-icon" />
-                              Eliminar
-                            </Button>
+                            </IconButton>
                           </Can>
                         </div>
                       </td>
@@ -947,14 +928,9 @@ export function Productos() {
                       onChange={(e) => handleCambioFotoEditar(idx, e.target.files?.[0] ?? null)}
                     />
                     <Can permiso="PRODUCTO_CREAR">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleQuitarFotoEditar(idx)}
-                      >
+                      <IconButton label="Quitar foto" variant="danger" onClick={() => handleQuitarFotoEditar(idx)}>
                         <Trash2 size={18} strokeWidth={1.5} className="admin-icon" />
-                        Quitar
-                      </Button>
+                      </IconButton>
                     </Can>
                   </div>
                 )

@@ -37,6 +37,8 @@ public class SecurityConfig {
 
         httpSecurity.csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                // Sin token válido = 401 (el front intenta renovar la sesión); con token pero sin permiso sigue siendo 403
+                .exceptionHandling(e -> e.authenticationEntryPoint(new org.springframework.security.web.authentication.HttpStatusEntryPoint(org.springframework.http.HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(MapString.ENDPOINT_AUTHENTICATION).permitAll()
                         .requestMatchers("/api/v1/key/**").permitAll()
@@ -46,13 +48,19 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.PATCH, "/api/v1/products/variante/*/stock").hasAuthority(Role.Permiso.STOCK_ACTUALIZAR.name())
                         .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/products/variante/*").hasAuthority(Role.Permiso.VARIANTE_ELIMINAR.name())
                         .requestMatchers(MapString.ENDPOINT_PRODUCTS).hasAuthority(Role.Permiso.PRODUCTO_CREAR.name())
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/orders/todos").hasAuthority(Role.Permiso.PEDIDO_VER_TODOS.name())
+                        .requestMatchers(org.springframework.http.HttpMethod.PATCH, "/api/v1/orders/*/revision").hasAuthority(Role.Permiso.PEDIDO_APROBAR.name())
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/orders/**").hasAuthority(Role.Permiso.PEDIDO_VER.name())
                         .requestMatchers("/api/v1/orders/**").hasAuthority(Role.Permiso.PEDIDO_CREAR.name())
+                        .requestMatchers("/api/v1/sedes/**").hasAuthority(Role.Permiso.SEDE_GESTIONAR.name())
+                        .requestMatchers("/api/v1/direcciones/**").hasAuthority(Role.Permiso.PEDIDO_CREAR.name())
                         .requestMatchers("/api/v1/metodo-pago/**").hasAuthority(Role.Permiso.METODO_PAGO_GESTIONAR.name())
                         .requestMatchers("/api/v1/admin/roles/**", "/api/v1/admin/permisos/**",
-                                "/api/v1/admin/users/*/permisos", "/api/v1/admin/users/*/roles").hasAuthority(Role.Permiso.PERMISOS_GESTIONAR.name())
+                                "/api/v1/admin/users/*/permisos", "/api/v1/admin/users/*/permisos/*", "/api/v1/admin/users/*/roles").hasAuthority(Role.Permiso.PERMISOS_GESTIONAR.name())
                         .requestMatchers("/api/v1/admin/**", "/api/v1/users/**").hasAuthority(Role.Permiso.USUARIO_LISTAR.name())
                         .requestMatchers("/api/v1/manager/**").hasAuthority(Role.MANAGER.name())
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/mp/webhook").permitAll() // Mercado Pago; el pago se re-consulta a MP
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/chat").permitAll() // chat de stock: solo lee productos
                         .anyRequest().authenticated())
                 .sessionManagement(manager ->
                         manager.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

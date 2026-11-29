@@ -26,8 +26,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => { if (getToken()) cargarMe() }, [cargarMe])
 
   const login = async (email: string, password: string) => {
-    const r = await api<{ token: string }>('/auth/signIn', { method: 'POST', body: JSON.stringify({ email, password }) })
-    setToken(r.token)
+    const r = await api<{ token: string; refreshToken: string }>('/auth/signIn', { method: 'POST', body: JSON.stringify({ email, password }) })
+    setToken(r.token, r.refreshToken)
     await cargarMe()
   }
   const logout = () => { setToken(null); setMe(null) }

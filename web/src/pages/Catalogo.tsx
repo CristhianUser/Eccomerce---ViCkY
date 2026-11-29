@@ -1,16 +1,28 @@
-import { useEffect, useState } from 'react'
-import { ArrowDown, BadgeCheck, Check, Image as ImageIcon, RefreshCw, ShieldCheck, ShoppingBag, Truck } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  ArrowDown,
+  BadgeCheck,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Image as ImageIcon,
+  RefreshCw,
+  ShieldCheck,
+  ShoppingBag,
+  Truck,
+} from 'lucide-react'
 import { Alert, Badge, Button, Card, EmptyState, Input, Loading, Select } from '../components/ui'
 import { api, ApiError } from '../lib/api'
 import { useCart } from '../lib/cart'
 import type { Categoria, Genero, Producto, Variante } from '../lib/types'
 
-interface ProductCardProps {
+export interface ProductCardProps {
   producto: Producto
   variantes: Variante[]
 }
 
-function ProductCard({ producto, variantes }: ProductCardProps) {
+export function ProductCard({ producto, variantes }: ProductCardProps) {
   const { agregar } = useCart()
   const [varianteId, setVarianteId] = useState<number | null>(() => {
     const conStock = variantes.find((v) => v.estado && v.stock > 0)
@@ -40,7 +52,11 @@ function ProductCard({ producto, variantes }: ProductCardProps) {
 
   return (
     <Card className="product-card" padded={false}>
-      <div className="product-image-container">
+      <Link
+        to={`/producto/${producto.id}`}
+        className="product-image-container"
+        aria-label={`Ver detalle de ${producto.nombreProducto}`}
+      >
         <div className="product-badge-overlay">
           {estaAgotado ? (
             <Badge tone="danger">Agotado</Badge>
@@ -62,13 +78,15 @@ function ProductCard({ producto, variantes }: ProductCardProps) {
             <span>Sin imagen</span>
           </div>
         )}
-      </div>
+      </Link>
 
       <div className="product-info">
         <p className="product-meta">
           {producto.categoria?.nombreCategoria} · {producto.genero?.nombreGenero}
         </p>
-        <h3 className="product-title">{producto.nombreProducto}</h3>
+        <h3 className="product-title">
+          <Link to={`/producto/${producto.id}`}>{producto.nombreProducto}</Link>
+        </h3>
 
         <div className="product-price-row">
           {varianteActual ? (
@@ -237,14 +255,87 @@ export function Catalogo() {
     handleScrollToGrid()
   }
 
-  // Producto destacado del hero: el primero que tenga foto
-  const destacado = (() => {
+  // Lista de slides destacados: hasta 8 variantes con foto1, priorizando stock > 0 y estado = true
+  const slidesDestacados = useMemo(() => {
+    const conStock: {
+      productoId: number
+      nombreProducto: string
+      varianteId: number
+      foto: string
+      talla: string
+      color: string
+      precio: number
+    }[] = []
+    const sinStock: typeof conStock = []
+
     for (const p of productos) {
-      const v = (variantes[p.id] || []).find((x) => x.foto1)
-      if (v?.foto1) return { producto: p, foto: v.foto1, precio: v.precio }
+      const pVars = variantes[p.id] || []
+      for (const v of pVars) {
+        if (v.foto1) {
+          const item = {
+            productoId: p.id,
+            nombreProducto: p.nombreProducto,
+            varianteId: v.id,
+            foto: v.foto1,
+            talla: v.talla,
+            color: v.color,
+            precio: v.precio,
+          }
+          if (v.estado && v.stock > 0) {
+            conStock.push(item)
+          } else {
+            sinStock.push(item)
+          }
+        }
+      }
     }
-    return null
-  })()
+
+    return [...conStock, ...sinStock].slice(0, 8)
+  }, [productos, variantes])
+
+  const [slideActualIdx, setSlideActualIdx] = useState(0)
+  const [sliderPausado, setSliderPausado] = useState(false)
+  const [reduceMotion, setReduceMotion] = useState(() => {
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    }
+    return false
+  })
+
+  // Escuchar preferencia de reducción de movimiento
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const handler = (e: MediaQueryListEvent) => setReduceMotion(e.matches)
+    mediaQuery.addEventListener('change', handler)
+    return () => mediaQuery.removeEventListener('change', handler)
+  }, [])
+
+  // Si cambia la lista de slides y el índice queda fuera de rango, resetearlo
+  useEffect(() => {
+    if (slideActualIdx >= slidesDestacados.length && slidesDestacados.length > 0) {
+      setSlideActualIdx(0)
+    }
+  }, [slidesDestacados.length, slideActualIdx])
+
+  // Autoplay cada 4 segundos; pausa al hover y sin autoplay si prefiere reducir movimiento
+  useEffect(() => {
+    if (slidesDestacados.length <= 1 || sliderPausado || reduceMotion) return
+
+    const timer = setInterval(() => {
+      setSlideActualIdx((prev) => (prev + 1) % slidesDestacados.length)
+    }, 4000)
+
+    return () => clearInterval(timer)
+  }, [slidesDestacados.length, sliderPausado, reduceMotion])
+
+  const anteriorSlide = () => {
+    setSlideActualIdx((prev) => (prev - 1 + slidesDestacados.length) % slidesDestacados.length)
+  }
+
+  const siguienteSlide = () => {
+    setSlideActualIdx((prev) => (prev + 1) % slidesDestacados.length)
+  }
 
   return (
     <div>
@@ -272,16 +363,86 @@ export function Catalogo() {
             </div>
           </div>
 
-          {destacado && (
-            <div className="street-feature">
-              <div className="street-feature-frame">
-                <img src={destacado.foto} alt={destacado.producto.nombreProducto} />
+          {slidesDestacados.length > 0 && (
+            <div
+              className="street-feature street-slider"
+              onMouseEnter={() => setSliderPausado(true)}
+              onMouseLeave={() => setSliderPausado(false)}
+              role="region"
+              aria-roledescription="carousel"
+              aria-label="Productos destacados"
+            >
+              <div className="street-slider-track">
+                {slidesDestacados.map((slide, idx) => {
+                  const activo = idx === slideActualIdx
+                  return (
+                    <div
+                      key={slide.varianteId}
+                      className={`street-slide ${activo ? 'active' : ''}`}
+                      aria-hidden={!activo}
+                    >
+                      <Link
+                        to={`/producto/${slide.productoId}`}
+                        className="street-feature-frame"
+                        aria-label={`Ver producto ${slide.nombreProducto}`}
+                        tabIndex={activo ? 0 : -1}
+                      >
+                        <img src={slide.foto} alt={slide.nombreProducto} />
+                      </Link>
+                      <div className="street-feature-tag">
+                        <small>Destacado</small>
+                        <strong>{slide.nombreProducto}</strong>
+                        <span className="street-feature-variant">
+                          {slide.talla} · {slide.color}
+                        </span>
+                        <span className="street-feature-price">
+                          S/ {slide.precio.toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
-              <div className="street-feature-tag">
-                <small>Destacado</small>
-                <strong>{destacado.producto.nombreProducto}</strong>
-                <span>S/ {destacado.precio.toFixed(2)}</span>
-              </div>
+
+              {slidesDestacados.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    className="street-slider-arrow prev"
+                    onClick={anteriorSlide}
+                    aria-label="Slide anterior"
+                  >
+                    <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="street-slider-arrow next"
+                    onClick={siguienteSlide}
+                    aria-label="Siguiente slide"
+                  >
+                    <ChevronRight size={20} strokeWidth={2.2} aria-hidden="true" />
+                  </button>
+
+                  <div
+                    className="street-slider-dots"
+                    role="tablist"
+                    aria-label="Indicadores del slider"
+                  >
+                    {slidesDestacados.map((_, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        role="tab"
+                        className={`street-slider-dot ${idx === slideActualIdx ? 'active' : ''}`}
+                        aria-selected={idx === slideActualIdx}
+                        aria-label={`Ir al slide ${idx + 1}`}
+                        onClick={() => setSlideActualIdx(idx)}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+
               <span className="street-side-label">Nueva colección · 2026</span>
             </div>
           )}

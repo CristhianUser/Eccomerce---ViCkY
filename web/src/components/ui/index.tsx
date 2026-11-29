@@ -9,7 +9,8 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 
 // ---------- Botón ----------
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'ghost' | 'danger'
+  // edit = naranja (editar), danger = rojo (eliminar), success = verde (aprobar)
+  variant?: 'primary' | 'ghost' | 'danger' | 'edit' | 'success'
   size?: 'sm' | 'md'
   block?: boolean
   loading?: boolean
@@ -26,6 +27,11 @@ export function Button({ variant = 'primary', size = 'md', block, loading, disab
       {children}
     </button>
   )
+}
+
+// Botón solo con icono (lucide-react): el texto va en title y aria-label
+export function IconButton({ label, size = 'sm', className, ...rest }: ButtonProps & { label: string }) {
+  return <Button {...rest} size={size} title={label} aria-label={label} className={cx('btn-icon', className)} />
 }
 
 // ---------- Campo (label + control + ayuda/error) ----------
@@ -121,10 +127,13 @@ export function Card({ title, subtitle, actions, footer, padded = true, classNam
   )
 }
 
-export function Alert({ type = 'error', children, onClose }: { type?: 'error' | 'ok'; children: ReactNode; onClose?: () => void }) {
+export function Alert({ type = 'error', className, children, onClose }: {
+  type?: 'error' | 'ok' | 'warning'; className?: string; children: ReactNode; onClose?: () => void
+}) {
   if (!children) return null
+  const alertClass = type === 'ok' ? 'alert-ok' : type === 'warning' ? 'alert-warning' : 'alert-error'
   return (
-    <div className={cx(type === 'ok' ? 'alert-ok' : 'alert-error', 'ui-alert')} role={type === 'ok' ? 'status' : 'alert'}>
+    <div className={cx(alertClass, 'ui-alert', className)} role={type === 'error' ? 'alert' : 'status'}>
       <span>{children}</span>
       {onClose && <button type="button" className="ui-alert-close" aria-label="Cerrar" onClick={onClose}>×</button>}
     </div>
@@ -153,9 +162,10 @@ export function EmptyState({ title, description, action }: { title: string; desc
   )
 }
 
-export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+// vertical: menú lateral (p. ej. módulos de Admin)
+export function Tabs<T extends string>({ tabs, value, onChange, vertical = false }: { tabs: { value: T; label: string }[]; value: T; onChange: (v: T) => void; vertical?: boolean }) {
   return (
-    <div className="tabs" role="tablist">
+    <div className={cx('tabs', vertical && 'tabs-vertical')} role="tablist" aria-orientation={vertical ? 'vertical' : 'horizontal'}>
       {tabs.map((t) => (
         <button key={t.value} type="button" role="tab" aria-selected={t.value === value}
           className={cx('tab', t.value === value && 'tab-active')} onClick={() => onChange(t.value)}>

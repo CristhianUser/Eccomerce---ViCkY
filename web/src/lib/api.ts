@@ -5,10 +5,35 @@ export class ApiError extends Error {
 }
 
 const TOKEN_KEY = 'vicky_token'
+const REFRESH_KEY = 'vicky_refresh'
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
-export const setToken = (t: string | null) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY))
+// null borra la sesión completa (token y refresh)
+export const setToken = (t: string | null, refresh?: string) => {
+  if (!t) { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(REFRESH_KEY); return }
+  localStorage.setItem(TOKEN_KEY, t)
+  if (refresh) localStorage.setItem(REFRESH_KEY, refresh)
+}
 
-export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+// Una sola renovación a la vez: si varias llamadas reciben 401 juntas, todas esperan la misma
+let renovando: Promise<boolean> | null = null
+function renovarSesion(): Promise<boolean> {
+  const refreshToken = localStorage.getItem(REFRESH_KEY)
+  if (!refreshToken) return Promise.resolve(false)
+  renovando ??= fetch('/api/v1/auth/refresh', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken }),
+  })
+    .then(async res => {
+      if (!res.ok) return false
+      const d = await res.json() as { token: string; refreshToken: string }
+      setToken(d.token, d.refreshToken)
+      return true
+    })
+    .catch(() => false)
+    .finally(() => { renovando = null })
+  return renovando
+}
+
+export async function api<T>(path: string, options: RequestInit = {}, reintentar = true): Promise<T> {
   const headers = new Headers(options.headers)
   const token = getToken()
   if (token) headers.set('Authorization', `Bearer ${token}`)
@@ -19,6 +44,9 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   const text = await res.text()
   const data = text ? safeJson(text) : null
   if (!res.ok) {
+    if (res.status === 401 && token && reintentar && !path.startsWith('/auth/') && await renovarSesion()) {
+      return api<T>(path, options, false) // token vencido: se renovó, se repite la llamada una vez
+    }
     if (res.status === 401) setToken(null)
     const msg = (data && typeof data === 'object' && 'mensaje' in data) ? String(data.mensaje)
       : res.status === 403 ? 'No tienes permiso para esta acción' : `Error ${res.status}`

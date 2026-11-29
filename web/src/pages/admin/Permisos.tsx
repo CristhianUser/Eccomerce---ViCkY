@@ -1,9 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Check, Save, Shield, User, X } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import type { PermisoInfo, PermisosUsuario, RolAdmin, UsuarioAdmin } from '../../lib/types'
-import { Can } from '../../components/Can'
+import type {
+  EstadoPermisoUsuario,
+  PermisoInfo,
+  PermisosUsuario,
+  RolAdmin,
+  UsuarioAdmin,
+  UsuarioAsignado,
+} from '../../lib/types'
 import {
   Alert,
   Badge,
@@ -12,45 +17,42 @@ import {
   EmptyState,
   Input,
   Loading,
-  Select,
   Tabs,
 } from '../../components/ui'
 
-type ModoPermisos = 'rol' | 'usuario'
-type EstadoPermisoUsuario = 'rol' | 'permitir' | 'denegar'
-
-const ROLES_FIJOS = ['USER', 'MANAGER', 'ADMIN'] as const
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
 export function Permisos() {
   const { recargarMe } = useAuth()
-  const [modo, setModo] = useState<ModoPermisos>('rol')
 
+  // Navegación entre vistas
+  const [tab, setTab] = useState<'rol' | 'usuario'>('rol')
+
+  // Datos globales de catálogo y roles
   const [catalogo, setCatalogo] = useState<PermisoInfo[]>([])
   const [roles, setRoles] = useState<RolAdmin[]>([])
-  const [usuarios, setUsuarios] = useState<UsuarioAdmin[]>([])
   const [cargandoInicial, setCargandoInicial] = useState(true)
-  const [cargandoUsuarios, setCargandoUsuarios] = useState(false)
 
+  // Feedback y errores
   const [error, setError] = useState<string | null>(null)
-  const [mensajeOk, setMensajeOk] = useState<string | null>(null)
 
-  // Estado "Por rol"
-  const [rolIdSeleccionado, setRolIdSeleccionado] = useState<string>('')
-  const [permisosRolEdit, setPermisosRolEdit] = useState<string[]>([])
-  const [guardandoRol, setGuardandoRol] = useState(false)
+  // Estado de guardado en la matriz por rol
+  const [guardandoRolId, setGuardandoRolId] = useState<number | null>(null)
 
-  // Estado "Por usuario"
+  // Estado de vista Por Usuario
+  const [usuarios, setUsuarios] = useState<UsuarioAdmin[]>([])
+  const [cargandoUsuarios, setCargandoUsuarios] = useState(false)
+  const [usuariosCargados, setUsuariosCargados] = useState(false)
   const [busquedaUsuario, setBusquedaUsuario] = useState('')
-  const [usuarioSeleccionadoId, setUsuarioSeleccionadoId] = useState<number | null>(null)
+
+  const [idUsuarioSeleccionado, setIdUsuarioSeleccionado] = useState<number | null>(null)
   const [permisosUsuario, setPermisosUsuario] = useState<PermisosUsuario | null>(null)
   const [cargandoPermisosUsuario, setCargandoPermisosUsuario] = useState(false)
-  const [rolesUsuarioEdit, setRolesUsuarioEdit] = useState<string[]>([])
-  const [extraEdit, setExtraEdit] = useState<string[]>([])
-  const [denegadosEdit, setDenegadosEdit] = useState<string[]>([])
-  const [guardandoRolesUsuario, setGuardandoRolesUsuario] = useState(false)
-  const [guardandoPermisosUsuario, setGuardandoPermisosUsuario] = useState(false)
+  const [guardandoRolesUser, setGuardandoRolesUser] = useState(false)
+  const [guardandoPermisoCodigo, setGuardandoPermisoCodigo] = useState<string | null>(null)
 
-  const cargarCatalogoYRoles = useCallback(async () => {
+  // Carga inicial de catálogo y roles
+  const cargarInicial = useCallback(async () => {
     setCargandoInicial(true)
     setError(null)
     try {
@@ -60,39 +62,59 @@ export function Permisos() {
       ])
       setCatalogo(cat)
       setRoles(listaRoles)
-      if (listaRoles.length > 0) {
-        setRolIdSeleccionado(String(listaRoles[0].idRol))
-        setPermisosRolEdit(listaRoles[0].permisos)
-      }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Error inesperado')
+      setError(err instanceof ApiError ? err.message : 'Error inesperado al cargar catálogo')
     } finally {
       setCargandoInicial(false)
     }
   }, [])
 
+  useEffect(() => {
+    void cargarInicial()
+  }, [cargarInicial])
+
+  // Carga de usuarios solo al abrir la pestaña "Por usuario"
   const cargarUsuarios = useCallback(async () => {
     setCargandoUsuarios(true)
+    setError(null)
     try {
-      const lista = await api<UsuarioAdmin[]>('/admin/users')
-      setUsuarios(lista)
+      const data = await api<UsuarioAdmin[]>('/admin/users')
+      setUsuarios(data)
+      setUsuariosCargados(true)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Error inesperado')
+      setError(err instanceof ApiError ? err.message : 'Error al cargar usuarios')
     } finally {
       setCargandoUsuarios(false)
     }
   }, [])
 
   useEffect(() => {
-    void cargarCatalogoYRoles()
-  }, [cargarCatalogoYRoles])
-
-  useEffect(() => {
-    if (modo === 'usuario' && usuarios.length === 0 && !cargandoUsuarios) {
+    if (tab === 'usuario' && !usuariosCargados) {
       void cargarUsuarios()
     }
-  }, [modo, usuarios.length, cargandoUsuarios, cargarUsuarios])
+  }, [tab, usuariosCargados, cargarUsuarios])
 
+  // Carga de permisos del usuario seleccionado
+  const cargarPermisosUsuario = useCallback(async (idUser: number) => {
+    setCargandoPermisosUsuario(true)
+    setError(null)
+    try {
+      const data = await api<PermisosUsuario>(`/admin/users/${idUser}/permisos`)
+      setPermisosUsuario(data)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Error al cargar permisos del usuario')
+    } finally {
+      setCargandoPermisosUsuario(false)
+    }
+  }, [])
+
+  const seleccionarUsuario = (idUser: number) => {
+    if (idUser === idUsuarioSeleccionado) return
+    setIdUsuarioSeleccionado(idUser)
+    void cargarPermisosUsuario(idUser)
+  }
+
+  // Agrupación de permisos por módulo
   const modulos = useMemo(() => {
     const mapa = new Map<string, PermisoInfo[]>()
     for (const item of catalogo) {
@@ -103,53 +125,7 @@ export function Permisos() {
     return Array.from(mapa.entries()).map(([modulo, items]) => ({ modulo, items }))
   }, [catalogo])
 
-  const rolActual = useMemo(
-    () => roles.find((r) => String(r.idRol) === rolIdSeleccionado) ?? null,
-    [roles, rolIdSeleccionado]
-  )
-
-  const hayCambiosRol = useMemo(() => {
-    if (!rolActual) return false
-    const original = new Set(rolActual.permisos)
-    if (original.size !== permisosRolEdit.length) return true
-    return permisosRolEdit.some((p) => !original.has(p))
-  }, [rolActual, permisosRolEdit])
-
-  const handleSeleccionarRol = (nuevoId: string) => {
-    setRolIdSeleccionado(nuevoId)
-    setError(null)
-    setMensajeOk(null)
-    const encontrado = roles.find((r) => String(r.idRol) === nuevoId)
-    setPermisosRolEdit(encontrado ? encontrado.permisos : [])
-  }
-
-  const togglePermisoRol = (codigo: string) => {
-    setPermisosRolEdit((prev) =>
-      prev.includes(codigo) ? prev.filter((c) => c !== codigo) : [...prev, codigo]
-    )
-  }
-
-  const handleGuardarRol = async () => {
-    if (!rolActual) return
-    setError(null)
-    setMensajeOk(null)
-    setGuardandoRol(true)
-    try {
-      const actualizado = await api<RolAdmin>(`/admin/roles/${rolActual.idRol}/permisos`, {
-        method: 'PUT',
-        body: JSON.stringify({ permisos: permisosRolEdit }),
-      })
-      setRoles((prev) => prev.map((r) => (r.idRol === actualizado.idRol ? actualizado : r)))
-      setPermisosRolEdit(actualizado.permisos)
-      setMensajeOk(`Permisos del rol ${actualizado.nombreRol} actualizados correctamente`)
-      await recargarMe()
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Error inesperado')
-    } finally {
-      setGuardandoRol(false)
-    }
-  }
-
+  // Filtrado de usuarios por nombre o email
   const usuariosFiltrados = useMemo(() => {
     const q = busquedaUsuario.trim().toLowerCase()
     if (!q) return usuarios
@@ -160,113 +136,89 @@ export function Permisos() {
     )
   }, [usuarios, busquedaUsuario])
 
-  const aplicarPermisosUsuario = (datos: PermisosUsuario) => {
-    setPermisosUsuario(datos)
-    setRolesUsuarioEdit(datos.roles)
-    setExtraEdit(datos.extra)
-    setDenegadosEdit(datos.denegados)
-  }
-
-  const seleccionarUsuario = async (idUser: number) => {
-    setUsuarioSeleccionadoId(idUser)
+  // Modificar permisos del rol (matriz)
+  const handleToggleRolPermiso = async (rol: RolAdmin, codigo: string) => {
+    if (rol.nombreRol === 'ADMIN' && codigo === 'PERMISOS_GESTIONAR') {
+      return
+    }
     setError(null)
-    setMensajeOk(null)
-    setCargandoPermisosUsuario(true)
+    setGuardandoRolId(rol.idRol)
+    const tiene = rol.permisos.includes(codigo)
+    const nuevosPermisos = tiene
+      ? rol.permisos.filter((p) => p !== codigo)
+      : [...rol.permisos, codigo]
+
     try {
-      const datos = await api<PermisosUsuario>(`/admin/users/${idUser}/permisos`)
-      aplicarPermisosUsuario(datos)
+      const actualizado = await api<RolAdmin>(`/admin/roles/${rol.idRol}/permisos`, {
+        method: 'PUT',
+        body: JSON.stringify({ permisos: nuevosPermisos }),
+      })
+      setRoles((prev) => prev.map((r) => (r.idRol === actualizado.idRol ? actualizado : r)))
+      await recargarMe()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Error inesperado')
+      setError(err instanceof ApiError ? err.message : 'Error al actualizar el rol')
     } finally {
-      setCargandoPermisosUsuario(false)
+      setGuardandoRolId(null)
     }
   }
 
-  const toggleRolUsuario = (nombreRol: string) => {
-    setRolesUsuarioEdit((prev) =>
-      prev.includes(nombreRol) ? prev.filter((r) => r !== nombreRol) : [...prev, nombreRol]
-    )
-  }
-
-  const handleGuardarRolesUsuario = async () => {
+  // Modificar roles asignados a un usuario
+  const handleToggleUserRol = async (nombreRol: string) => {
     if (!permisosUsuario) return
+    const tiene = permisosUsuario.roles.includes(nombreRol)
+    if (tiene && permisosUsuario.roles.length <= 1) {
+      return
+    }
+    const nuevosRoles = tiene
+      ? permisosUsuario.roles.filter((r) => r !== nombreRol)
+      : [...permisosUsuario.roles, nombreRol]
+
+    setGuardandoRolesUser(true)
     setError(null)
-    setMensajeOk(null)
-    setGuardandoRolesUsuario(true)
     try {
       const actualizado = await api<PermisosUsuario>(
         `/admin/users/${permisosUsuario.idUser}/roles`,
         {
           method: 'PUT',
-          body: JSON.stringify({ roles: rolesUsuarioEdit }),
+          body: JSON.stringify({ roles: nuevosRoles }),
         }
       )
-      aplicarPermisosUsuario(actualizado)
-      setUsuarios((prev) =>
-        prev.map((u) =>
-          u.idUser === actualizado.idUser
-            ? {
-                ...u,
-                roles: actualizado.roles.map((nombreRol, idx) => {
-                  const infoRol = roles.find((r) => r.nombreRol === nombreRol)
-                  return {
-                    idRol: infoRol?.idRol ?? idx + 1,
-                    nombreRol,
-                    permisos: infoRol?.permisos ?? [],
-                  }
-                }),
-              }
-            : u
-        )
-      )
-      setMensajeOk(`Roles de ${actualizado.nombreCompleto} actualizados correctamente`)
+      setPermisosUsuario(actualizado)
       await recargarMe()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Error inesperado')
+      setError(err instanceof ApiError ? err.message : 'Error al actualizar roles del usuario')
     } finally {
-      setGuardandoRolesUsuario(false)
+      setGuardandoRolesUser(false)
     }
   }
 
-  const obtenerEstadoPermiso = (codigo: string): EstadoPermisoUsuario => {
-    if (extraEdit.includes(codigo)) return 'permitir'
-    if (denegadosEdit.includes(codigo)) return 'denegar'
-    return 'rol'
-  }
-
-  const cambiarEstadoPermiso = (codigo: string, nuevoEstado: EstadoPermisoUsuario) => {
-    if (nuevoEstado === 'rol') {
-      setExtraEdit((prev) => prev.filter((c) => c !== codigo))
-      setDenegadosEdit((prev) => prev.filter((c) => c !== codigo))
-    } else if (nuevoEstado === 'permitir') {
-      setDenegadosEdit((prev) => prev.filter((c) => c !== codigo))
-      setExtraEdit((prev) => (prev.includes(codigo) ? prev : [...prev, codigo]))
-    } else {
-      setExtraEdit((prev) => prev.filter((c) => c !== codigo))
-      setDenegadosEdit((prev) => (prev.includes(codigo) ? prev : [...prev, codigo]))
-    }
-  }
-
-  const handleGuardarPermisosUsuario = async () => {
+  // Modificar ajuste individual de permiso para un usuario ('rol' | 'permitir' | 'denegar')
+  const handleCambiarAjuste = async (codigo: string, nuevoEstado: EstadoPermisoUsuario) => {
     if (!permisosUsuario) return
+    const estadoActual: EstadoPermisoUsuario = permisosUsuario.denegados.includes(codigo)
+      ? 'denegar'
+      : permisosUsuario.extra.includes(codigo)
+      ? 'permitir'
+      : 'rol'
+    if (estadoActual === nuevoEstado) return
+
+    setGuardandoPermisoCodigo(codigo)
     setError(null)
-    setMensajeOk(null)
-    setGuardandoPermisosUsuario(true)
     try {
-      const actualizado = await api<PermisosUsuario>(
-        `/admin/users/${permisosUsuario.idUser}/permisos`,
+      await api<UsuarioAsignado>(
+        `/admin/users/${permisosUsuario.idUser}/permisos/${encodeURIComponent(codigo)}`,
         {
           method: 'PUT',
-          body: JSON.stringify({ extra: extraEdit, denegados: denegadosEdit }),
+          body: JSON.stringify({ estado: nuevoEstado }),
         }
       )
-      aplicarPermisosUsuario(actualizado)
-      setMensajeOk(`Permisos de ${actualizado.nombreCompleto} actualizados correctamente`)
+      const refrescado = await api<PermisosUsuario>(`/admin/users/${permisosUsuario.idUser}/permisos`)
+      setPermisosUsuario(refrescado)
       await recargarMe()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Error inesperado')
+      setError(err instanceof ApiError ? err.message : 'Error al actualizar permiso del usuario')
     } finally {
-      setGuardandoPermisosUsuario(false)
+      setGuardandoPermisoCodigo(null)
     }
   }
 
@@ -274,259 +226,263 @@ export function Permisos() {
     return <Loading text="Cargando configuración de permisos..." />
   }
 
-  const opcionesRoles = roles.map((r) => ({ value: String(r.idRol), label: r.nombreRol }))
-
   return (
     <div className="admin-stack">
-      <Alert type="error" onClose={() => setError(null)}>{error}</Alert>
-      <Alert type="ok" onClose={() => setMensajeOk(null)}>{mensajeOk}</Alert>
+      <Alert type="error" onClose={() => setError(null)}>
+        {error}
+      </Alert>
 
       <Tabs
         tabs={[
           { value: 'rol', label: 'Por rol' },
           { value: 'usuario', label: 'Por usuario' },
         ]}
-        value={modo}
-        onChange={(nuevoModo) => {
-          setModo(nuevoModo)
-          setError(null)
-          setMensajeOk(null)
-        }}
+        value={tab}
+        onChange={setTab}
       />
 
-      {modo === 'rol' && (
-        <div className="admin-stack">
-          <Card title="Seleccionar rol">
-            <div className="perm-role-toolbar">
-              <div className="perm-role-select">
-                <Select
-                  label="Rol"
-                  value={rolIdSeleccionado}
-                  onChange={(e) => handleSeleccionarRol(e.target.value)}
-                  options={opcionesRoles}
-                />
+      {tab === 'rol' ? (
+        <Card title="Permisos por rol">
+          <p className="perm-matrix-hint">
+            Marca qué roles tienen cada permiso. Los cambios se guardan al instante.
+          </p>
+          <div className="table-responsive perm-matrix-wrap">
+            <table className="table perm-matrix">
+              <thead>
+                <tr>
+                  <th>Permiso</th>
+                  {roles.map((r) => (
+                    <th key={r.idRol} className="perm-cell-center">
+                      {r.nombreRol}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {modulos.map((grupo) => (
+                  <Fragment key={grupo.modulo}>
+                    <tr className="perm-group-row">
+                      <th colSpan={roles.length + 1}>{grupo.modulo}</th>
+                    </tr>
+                    {grupo.items.map((p) => (
+                      <tr key={p.codigo}>
+                        <td>
+                          <div className="perm-meta">
+                            <code className="perm-code">{p.codigo}</code>
+                            <div className="perm-desc">{p.descripcion}</div>
+                          </div>
+                        </td>
+                        {roles.map((rol) => {
+                          const tiene = rol.permisos.includes(p.codigo)
+                          const isRolAdminPermisos =
+                            rol.nombreRol === 'ADMIN' && p.codigo === 'PERMISOS_GESTIONAR'
+                          return (
+                            <td key={rol.idRol} className="perm-cell-center">
+                              <input
+                                type="checkbox"
+                                aria-label={`${rol.nombreRol} – ${p.codigo}`}
+                                checked={tiene}
+                                disabled={guardandoRolId === rol.idRol || isRolAdminPermisos}
+                                onChange={() => void handleToggleRolPermiso(rol, p.codigo)}
+                              />
+                            </td>
+                          )
+                        })}
+                      </tr>
+                    ))}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ) : (
+        <div className="perm-user-layout">
+          {/* Izquierda: Buscador y lista de usuarios */}
+          <Card
+            title="Usuarios"
+            actions={<Badge tone="neutral">{usuariosFiltrados.length}</Badge>}
+          >
+            <Input
+              type="search"
+              placeholder="Buscar usuario"
+              value={busquedaUsuario}
+              onChange={(e) => setBusquedaUsuario(e.target.value)}
+              autoComplete="off"
+            />
+            {cargandoUsuarios ? (
+              <Loading text="Cargando usuarios..." />
+            ) : usuariosFiltrados.length === 0 ? (
+              <EmptyState
+                title="Sin usuarios"
+                description="No se encontraron usuarios que coincidan con la búsqueda."
+              />
+            ) : (
+              <div className="perm-user-list">
+                {usuariosFiltrados.map((u) => {
+                  const seleccionado = u.idUser === idUsuarioSeleccionado
+                  return (
+                    <button
+                      key={u.idUser}
+                      type="button"
+                      className={cx('perm-user-item', seleccionado && 'is-active')}
+                      aria-pressed={seleccionado}
+                      onClick={() => seleccionarUsuario(u.idUser)}
+                    >
+                      <span className="perm-user-item-name">{u.nombreCompleto}</span>
+                      <span className="perm-user-item-email">{u.email}</span>
+                    </button>
+                  )
+                })}
               </div>
-              <Can permiso="PERMISOS_GESTIONAR">
-                <Button
-                  onClick={() => void handleGuardarRol()}
-                  disabled={!hayCambiosRol}
-                  loading={guardandoRol}
-                >
-                  <Save size={18} strokeWidth={1.5} className="admin-icon" />
-                  Guardar cambios
-                </Button>
-              </Can>
-            </div>
+            )}
           </Card>
 
-          <div className="perm-modules-grid">
-            {modulos.map((grupo) => (
-              <Card key={grupo.modulo} title={grupo.modulo}>
-                <div className="perm-check-list">
-                  {grupo.items.map((p) => {
-                    const activo = permisosRolEdit.includes(p.codigo)
-                    return (
-                      <label key={p.codigo} className="perm-check-item">
-                        <input
-                          type="checkbox"
-                          checked={activo}
-                          onChange={() => togglePermisoRol(p.codigo)}
-                        />
-                        <div className="perm-check-text">
-                          <Badge>{p.codigo}</Badge>
-                          <span className="perm-desc">{p.descripcion}</span>
-                        </div>
-                      </label>
-                    )
-                  })}
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {modo === 'usuario' && (
-        <div className="perm-layout">
-          <div className="perm-user-list">
-            <Card title="Usuarios">
-              <div className="admin-stack">
-                <Input
-                  label="Buscar usuario"
-                  type="search"
-                  placeholder="Filtrar por nombre o email..."
-                  value={busquedaUsuario}
-                  onChange={(e) => setBusquedaUsuario(e.target.value)}
+          {/* Derecha: Roles y permisos del usuario seleccionado */}
+          <div className="perm-user-detail">
+            {!idUsuarioSeleccionado ? (
+              <Card>
+                <EmptyState
+                  title="Elige un usuario"
+                  description="Selecciona un usuario de la lista de la izquierda para ver y ajustar sus roles y permisos."
                 />
-
-                {cargandoUsuarios ? (
-                  <Loading text="Cargando usuarios..." />
-                ) : usuariosFiltrados.length === 0 ? (
-                  <EmptyState title="No se encontraron usuarios" />
-                ) : (
-                  <div className="perm-user-items">
-                    {usuariosFiltrados.map((u) => {
-                      const seleccionado = usuarioSeleccionadoId === u.idUser
-                      return (
-                        <Can key={u.idUser} permiso="PERMISOS_GESTIONAR">
-                          <Button
-                            variant={seleccionado ? 'primary' : 'ghost'}
-                            block
-                            className="perm-user-btn"
-                            onClick={() => void seleccionarUsuario(u.idUser)}
-                          >
-                            <div className="perm-user-btn-content">
-                              <div className="perm-user-name">
-                                <User size={18} strokeWidth={1.5} className="admin-icon" />
-                                <span>{u.nombreCompleto}</span>
-                              </div>
-                              <div className="perm-user-email">{u.email}</div>
-                              <div className="admin-roles-list">
-                                {u.roles.map((r) => (
-                                  <Badge key={r.idRol}>{r.nombreRol}</Badge>
-                                ))}
-                              </div>
-                            </div>
-                          </Button>
-                        </Can>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            </Card>
-          </div>
-
-          <div className="perm-matrix">
-            {cargandoPermisosUsuario ? (
+              </Card>
+            ) : cargandoPermisosUsuario ? (
               <Card>
                 <Loading text="Cargando permisos del usuario..." />
               </Card>
             ) : !permisosUsuario ? (
               <Card>
                 <EmptyState
-                  title="Selecciona un usuario"
-                  description="Elige un usuario de la lista para configurar sus roles y permisos."
+                  title="Usuario no encontrado"
+                  description="No se pudieron cargar los datos del usuario seleccionado."
                 />
               </Card>
             ) : (
-              <div className="admin-stack">
+              <>
+                {/* Card Roles */}
                 <Card
-                  title={`Roles de ${permisosUsuario.nombreCompleto}`}
-                  subtitle={permisosUsuario.email}
-                  actions={
-                    <Can permiso="PERMISOS_GESTIONAR">
-                      <Button
-                        size="sm"
-                        loading={guardandoRolesUsuario}
-                        onClick={() => void handleGuardarRolesUsuario()}
-                      >
-                        <Save size={18} strokeWidth={1.5} className="admin-icon" />
-                        Guardar roles
-                      </Button>
-                    </Can>
-                  }
+                  title="Roles"
+                  subtitle={`${permisosUsuario.nombreCompleto} (${permisosUsuario.email})`}
                 >
-                  <div className="perm-roles-checks">
-                    {ROLES_FIJOS.map((nombreRol) => (
-                      <label key={nombreRol} className="perm-role-checkbox">
-                        <input
-                          type="checkbox"
-                          checked={rolesUsuarioEdit.includes(nombreRol)}
-                          onChange={() => toggleRolUsuario(nombreRol)}
-                        />
-                        <Badge>{nombreRol}</Badge>
-                      </label>
-                    ))}
+                  <div className="perm-role-chips">
+                    {roles.map((r) => {
+                      const tieneRol = permisosUsuario.roles.includes(r.nombreRol)
+                      const esUltimoRol = tieneRol && permisosUsuario.roles.length <= 1
+                      const deshabilitado = guardandoRolesUser || esUltimoRol
+                      return (
+                        <label
+                          key={r.idRol}
+                          className={cx('perm-role-chip', deshabilitado && 'disabled')}
+                          title={esUltimoRol ? 'El usuario debe tener al menos un rol' : undefined}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={tieneRol}
+                            disabled={deshabilitado}
+                            onChange={() => void handleToggleUserRol(r.nombreRol)}
+                          />
+                          <span>{r.nombreRol}</span>
+                        </label>
+                      )
+                    })}
                   </div>
                 </Card>
 
-                {modulos.map((grupo) => (
-                  <Card key={grupo.modulo} title={grupo.modulo}>
-                    <div className="table-responsive">
-                      <table className="table">
-                        <thead>
-                          <tr>
-                            <th>Permiso</th>
-                            <th>Ajuste</th>
-                            <th className="text-right">Efectivo</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {grupo.items.map((p) => {
-                            const enRol = permisosUsuario.permisosRol.includes(p.codigo)
-                            const estado = obtenerEstadoPermiso(p.codigo)
-                            const enExtra = estado === 'permitir'
-                            const enDenegados = estado === 'denegar'
-                            const efectivo = (enRol || enExtra) && !enDenegados
+                {/* Card Permisos */}
+                <Card
+                  title="Permisos"
+                  subtitle="Ajusta permisos individuales para permitir o denegar más allá de lo definido por el rol."
+                >
+                  <div className="table-responsive perm-matrix-wrap">
+                    <table className="table perm-matrix">
+                      <thead>
+                        <tr>
+                          <th>Permiso</th>
+                          <th className="perm-cell-center">Por rol</th>
+                          <th className="perm-cell-center">Ajuste</th>
+                          <th className="perm-cell-center">Resultado</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {modulos.map((grupo) => (
+                          <Fragment key={grupo.modulo}>
+                            <tr className="perm-group-row">
+                              <th colSpan={4}>{grupo.modulo}</th>
+                            </tr>
+                            {grupo.items.map((p) => {
+                              const porRol = permisosUsuario.permisosRol.includes(p.codigo)
+                              const estado: EstadoPermisoUsuario = permisosUsuario.denegados.includes(p.codigo)
+                                ? 'denegar'
+                                : permisosUsuario.extra.includes(p.codigo)
+                                ? 'permitir'
+                                : 'rol'
+                              const efectivo = permisosUsuario.efectivos.includes(p.codigo)
+                              const filaGuardando = guardandoPermisoCodigo === p.codigo
 
-                            return (
-                              <tr key={p.codigo}>
-                                <td>
-                                  <div className="perm-cell-info">
-                                    <Badge>{p.codigo}</Badge>
-                                    <span className="perm-desc">{p.descripcion}</span>
-                                  </div>
-                                </td>
-                                <td>
-                                  <Can permiso="PERMISOS_GESTIONAR">
-                                    <div className="perm-seg" role="group" aria-label={`Ajuste de ${p.codigo}`}>
+                              return (
+                                <tr key={p.codigo}>
+                                  <td>
+                                    <div className="perm-meta">
+                                      <code className="perm-code">{p.codigo}</code>
+                                      <div className="perm-desc">{p.descripcion}</div>
+                                    </div>
+                                  </td>
+                                  <td className="perm-cell-center">
+                                    <Badge tone={porRol ? 'ok' : 'neutral'}>
+                                      {porRol ? 'Sí' : 'No'}
+                                    </Badge>
+                                  </td>
+                                  <td className="perm-cell-center">
+                                    <div
+                                      className="perm-seg"
+                                      role="group"
+                                      aria-label={`Ajuste para ${p.codigo}`}
+                                    >
                                       <Button
                                         size="sm"
                                         variant={estado === 'rol' ? 'primary' : 'ghost'}
-                                        className="perm-seg-btn"
-                                        onClick={() => cambiarEstadoPermiso(p.codigo, 'rol')}
+                                        className={cx('perm-seg-btn', estado === 'rol' && 'is-active')}
+                                        disabled={filaGuardando}
+                                        onClick={() => void handleCambiarAjuste(p.codigo, 'rol')}
                                       >
-                                        <Shield size={18} strokeWidth={1.5} className="admin-icon" />
-                                        Del rol ({enRol ? '✓' : '—'})
+                                        Según rol
                                       </Button>
                                       <Button
                                         size="sm"
-                                        variant={estado === 'permitir' ? 'primary' : 'ghost'}
-                                        className="perm-seg-btn"
-                                        onClick={() => cambiarEstadoPermiso(p.codigo, 'permitir')}
+                                        variant={estado === 'permitir' ? 'success' : 'ghost'}
+                                        className={cx('perm-seg-btn', estado === 'permitir' && 'is-active')}
+                                        disabled={filaGuardando}
+                                        onClick={() => void handleCambiarAjuste(p.codigo, 'permitir')}
                                       >
-                                        <Check size={18} strokeWidth={1.5} className="admin-icon" />
                                         Permitir
                                       </Button>
                                       <Button
                                         size="sm"
                                         variant={estado === 'denegar' ? 'danger' : 'ghost'}
-                                        className="perm-seg-btn"
-                                        onClick={() => cambiarEstadoPermiso(p.codigo, 'denegar')}
+                                        className={cx('perm-seg-btn', estado === 'denegar' && 'is-active')}
+                                        disabled={filaGuardando}
+                                        onClick={() => void handleCambiarAjuste(p.codigo, 'denegar')}
                                       >
-                                        <X size={18} strokeWidth={1.5} className="admin-icon" />
                                         Denegar
                                       </Button>
                                     </div>
-                                  </Can>
-                                </td>
-                                <td className="text-right">
-                                  <Badge tone={efectivo ? 'ok' : 'neutral'}>
-                                    {efectivo ? 'Sí' : 'No'}
-                                  </Badge>
-                                </td>
-                              </tr>
-                            )
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </Card>
-                ))}
-
-                <div className="admin-form-actions">
-                  <Can permiso="PERMISOS_GESTIONAR">
-                    <Button
-                      loading={guardandoPermisosUsuario}
-                      onClick={() => void handleGuardarPermisosUsuario()}
-                    >
-                      <Save size={18} strokeWidth={1.5} className="admin-icon" />
-                      Guardar permisos
-                    </Button>
-                  </Can>
-                </div>
-              </div>
+                                  </td>
+                                  <td className="perm-cell-center">
+                                    <Badge tone={efectivo ? 'ok' : 'danger'}>
+                                      {efectivo ? 'Tiene acceso' : 'Sin acceso'}
+                                    </Badge>
+                                  </td>
+                                </tr>
+                              )
+                            })}
+                          </Fragment>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              </>
             )}
           </div>
         </div>

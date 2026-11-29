@@ -19,6 +19,8 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -78,6 +80,26 @@ public class AuthServiceImpl implements AuthService {
         return SigninResponse.builder()
                 .token(token)
                 .refreshToken(refreshToken)
+                .build();
+    }
+
+    // Canjea un refresh token válido (firma, tipo refresh, no vencido, usuario existente y activo) por un par nuevo.
+    // shortcut: los refresh no se guardan en BD, así que cerrar sesión no los invalida; guardarlos si se necesita revocar
+    @Override
+    public SigninResponse refrescar(String refreshToken) {
+        var vencida = new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Tu sesión venció, vuelve a iniciar sesión");
+        if (refreshToken == null || refreshToken.isBlank()) throw vencida;
+        Usuario usuario;
+        try {
+            if (!jwtService.isRefreshToken(refreshToken)) throw vencida;
+            usuario = userRepository.findByEmail(jwtService.extractUsername(refreshToken));
+            if (usuario == null || !usuario.isEnabled() || !jwtService.validateToken(refreshToken, usuario)) throw vencida;
+        } catch (io.jsonwebtoken.JwtException | IllegalArgumentException e) { // firma inválida, vencido o mal formado
+            throw vencida;
+        }
+        return SigninResponse.builder()
+                .token(jwtService.generateToken(usuario, usuario))
+                .refreshToken(jwtService.generateRefreshToken(new HashMap<>(), usuario))
                 .build();
     }
 

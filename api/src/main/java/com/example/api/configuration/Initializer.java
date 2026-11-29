@@ -20,9 +20,16 @@ public class Initializer implements CommandLineRunner {
     private final CategoriaRepository categoriaRepository;
     private final GeneroRepository generoRepository;
     private final MedioPagoRepository medioPagoRepository;
+    private final com.example.api.repository.MetodoPagoRepository metodoPagoRepository;
 
     @Override
     public void run(String... args) throws Exception {
+        // Permisos que aún no existen en la BD (ADMIN los recibe todos al sembrarse): se suman a los roles que los traen de inicio
+        Rol adminBd = rolRepository.findByNombreRol(Role.ADMIN.name());
+        Set<String> nuevos = new HashSet<>();
+        if (adminBd != null) {
+            for (Role.Permiso p : Role.Permiso.values()) if (!adminBd.getPermisos().contains(p.name())) nuevos.add(p.name());
+        }
         for (Role role : Role.values()) {
             Rol existente = rolRepository.findByNombreRol(role.name());
             final Rol rol = existente != null ? existente : new Rol();
@@ -30,6 +37,8 @@ public class Initializer implements CommandLineRunner {
             // Solo siembra si está vacío: lo que se edite en el panel no se pisa al reiniciar
             if (rol.getPermisos().isEmpty()) {
                 role.getPermisosIniciales().forEach(p -> rol.getPermisos().add(p.name()));
+            } else {
+                role.getPermisosIniciales().stream().map(Enum::name).filter(nuevos::contains).forEach(rol.getPermisos()::add);
             }
             rolRepository.save(rol);
         }
@@ -103,5 +112,14 @@ public class Initializer implements CommandLineRunner {
             System.out.println("Medios de pago creados correctamente");
         }
 
+    
+        // Métodos guardados antes de enmascarar: se dejan solo los 4 últimos dígitos
+        for (MetodoPago m : metodoPagoRepository.findAll()) {
+            String nombre = m.getMedioPago() == null ? "" : m.getMedioPago().getNombreMedio();
+            if ("YAPE".equals(nombre) || "PLIN".equals(nombre) || m.getDatosPago() == null || m.getDatosPago().startsWith("•")) continue;
+            String digitos = m.getDatosPago().replaceAll("\\D", "");
+            m.setDatosPago(digitos.length() >= 4 ? "•••• " + digitos.substring(digitos.length() - 4) : "••••");
+            metodoPagoRepository.save(m);
+        }
     }
 }

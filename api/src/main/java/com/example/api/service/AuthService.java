@@ -11,5 +11,6 @@ public interface AuthService {
     Usuario signupUser(SignupRequest signupRequest);
     Usuario signupAdmin(SignupRequest signupRequest);
     SigninResponse signIn(SigninRequest signinRequest);
+    SigninResponse refrescar(String refreshToken);
     List<Usuario> listUsuarios();
 }

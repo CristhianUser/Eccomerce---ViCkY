@@ -38,7 +38,7 @@ public class JwtServiceImpl implements JwtService {
                 .setClaims(addClaims(userDetails))
                 .setSubject(userDetails.getUsername())
                 .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + 900000))
+                .setExpiration(new Date(System.currentTimeMillis() + 15 * 60_000L)) // 15 min; el front lo renueva con el refresh
                 .claim("type", MapString.ACCESS)
                 .claim("name", usuario.getNombreCompleto())
                 .claim("doc", usuario.getDocumento())
@@ -54,7 +54,7 @@ public class JwtServiceImpl implements JwtService {
                 .claim("type", MapString.REFRESH)
                 .setSubject(userDetails.getUsername())
                 .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + 120000))
+                .setExpiration(new Date(System.currentTimeMillis() + 7 * 24 * 60 * 60_000L)) // 7 días sin entrar = volver a iniciar sesión
                 .signWith(getSignKey(), SignatureAlgorithm.HS512)
                 .compact();
         return JwtRefreshToken;
