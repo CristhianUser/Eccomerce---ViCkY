@@ -32,6 +32,13 @@ public class SecurityConfig {
     private final UserService userService;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
+    @org.springframework.beans.factory.annotation.Value("${app.front-url:http://localhost:5173}")
+    private String frontUrl;
+
+    // Orígenes extra separados por coma, admite comodín (p. ej. las vistas previas https://*-usuario.vercel.app)
+    @org.springframework.beans.factory.annotation.Value("${app.cors-extra-origins:}")
+    private List<String> corsExtra;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception{
 
@@ -92,7 +99,9 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource(){
         CorsConfiguration corsConfiguration = new CorsConfiguration();
-        corsConfiguration.setAllowedOriginPatterns(List.of("*"));
+        List<String> origenes = new java.util.ArrayList<>(List.of(frontUrl.replaceAll("/+$", ""))); // el Origin nunca lleva "/" final
+        corsExtra.stream().map(String::trim).filter(o -> !o.isEmpty()).forEach(origenes::add);
+        corsConfiguration.setAllowedOriginPatterns(origenes);
         corsConfiguration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE","OPTIONS","PATCH"));
         corsConfiguration.setAllowedHeaders(List.of("*"));
         corsConfiguration.setAllowCredentials(true);

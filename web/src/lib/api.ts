@@ -4,6 +4,9 @@ export class ApiError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status }
 }
 
+// Vacío en local (proxy de Vite); en Vercel = URL del backend en Railway
+const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
+
 const TOKEN_KEY = 'vicky_token'
 const REFRESH_KEY = 'vicky_refresh'
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
@@ -19,7 +22,7 @@ let renovando: Promise<boolean> | null = null
 function renovarSesion(): Promise<boolean> {
   const refreshToken = localStorage.getItem(REFRESH_KEY)
   if (!refreshToken) return Promise.resolve(false)
-  renovando ??= fetch('/api/v1/auth/refresh', {
+  renovando ??= fetch(`${API_URL}/api/v1/auth/refresh`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken }),
   })
     .then(async res => {
@@ -40,7 +43,7 @@ export async function api<T>(path: string, options: RequestInit = {}, reintentar
   // FormData (fotos) define su propio Content-Type
   if (options.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json')
 
-  const res = await fetch(`/api/v1${path}`, { ...options, headers })
+  const res = await fetch(`${API_URL}/api/v1${path}`, { ...options, headers })
   const text = await res.text()
   const data = text ? safeJson(text) : null
   if (!res.ok) {

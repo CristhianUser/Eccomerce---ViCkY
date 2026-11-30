@@ -1,0 +1,4 @@
+target
+uploads
+.idea
+src/main/resources/application.properties
