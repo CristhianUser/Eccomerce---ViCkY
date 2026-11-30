@@ -1,21 +1,21 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Check, Eye, X } from 'lucide-react'
+import './Pedidos.css'
+import { Check, ChevronRight, Eye, MoreHorizontal, X } from 'lucide-react'
 import { api, ApiError } from '../../lib/api'
 import type { PedidoAdmin, Venta } from '../../lib/types'
 import { Can } from '../../components/Can'
+import { PedidoDetalleModal } from '../../components/PedidoDetalleModal'
 import {
   Alert,
   Badge,
   Button,
   Card,
-  ConfirmModal,
   EmptyState,
   Input,
   Loading,
   Modal,
-  Tabs,
+  StatCard,
   Textarea,
-  IconButton,
 } from '../../components/ui'
 
 type TabEstado = 'pendientes' | 'aprobados' | 'rechazados' | 'todos'
@@ -49,6 +49,22 @@ function formatearFecha(fechaStr: string | null | undefined): string {
   return `${dia}/${mes}/${anio} ${horas}:${minutos}`
 }
 
+function formatearFechaCorta(fechaStr: string | null | undefined): string {
+  if (!fechaStr) return '-'
+  const d = new Date(fechaStr)
+  if (isNaN(d.getTime())) return fechaStr
+  const dia = String(d.getDate()).padStart(2, '0')
+  const mes = String(d.getMonth() + 1).padStart(2, '0')
+  const anio = d.getFullYear()
+  return `${dia}/${mes}/${anio}`
+}
+
+function formatearMonto(monto: number): string {
+  const partes = (monto || 0).toFixed(2).split('.')
+  const entero = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  return `S/ ${entero}.${partes[1]}`
+}
+
 export function Pedidos() {
   const [pedidos, setPedidos] = useState<PedidoAdmin[]>([])
   const [cargando, setCargando] = useState(true)
@@ -58,6 +74,10 @@ export function Pedidos() {
   // Filtros
   const [tab, setTab] = useState<TabEstado>('pendientes')
   const [busqueda, setBusqueda] = useState('')
+
+  // Desplegado y menú
+  const [expandidos, setExpandidos] = useState<Record<string, boolean>>({})
+  const [menuAbierto, setMenuAbierto] = useState<string | null>(null)
 
   // Modales
   const [pedidoVer, setPedidoVer] = useState<PedidoAdmin | null>(null)
@@ -85,6 +105,36 @@ export function Pedidos() {
     void cargarPedidos()
   }, [cargarPedidos])
 
+  // Cierre de dropdown al hacer clic fuera o presionar Escape
+  useEffect(() => {
+    if (!menuAbierto) return
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement
+      if (!target.closest('.admin-ped-menu-wrap')) {
+        setMenuAbierto(null)
+      }
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuAbierto(null)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [menuAbierto])
+
+  const toggleExpand = (id: string) => {
+    setExpandidos((prev) => ({ ...prev, [id]: !prev[id] }))
+  }
+
+  const toggleMenu = (id: string) => {
+    setMenuAbierto((prev) => (prev === id ? null : id))
+  }
+
   // Conteos por estado
   const conteo = useMemo(() => {
     let pendientes = 0
@@ -103,12 +153,25 @@ export function Pedidos() {
     }
   }, [pedidos])
 
-  const tabs: { value: TabEstado; label: string }[] = [
-    { value: 'pendientes', label: `Pendientes (${conteo.pendientes})` },
-    { value: 'aprobados', label: `Aprobados (${conteo.aprobados})` },
-    { value: 'rechazados', label: `Rechazados (${conteo.rechazados})` },
-    { value: 'todos', label: `Todos (${conteo.todos})` },
-  ]
+  // Estadísticas del mes actual (pedidos aprobados)
+  const ahora = new Date()
+  const mesActual = ahora.getMonth()
+  const anioActual = ahora.getFullYear()
+
+  const statsMes = useMemo(() => {
+    let total = 0
+    let cantidad = 0
+    for (const p of pedidos) {
+      if (p.pedido.aprobado === true && p.pedido.fechaCreacion) {
+        const d = new Date(p.pedido.fechaCreacion)
+        if (!isNaN(d.getTime()) && d.getMonth() === mesActual && d.getFullYear() === anioActual) {
+          total += p.pedido.ventaTotal || 0
+          cantidad++
+        }
+      }
+    }
+    return { total, cantidad }
+  }, [pedidos, mesActual, anioActual])
 
   // Filtrado por tab y búsqueda (cliente, correo o código)
   const pedidosFiltrados = useMemo(() => {
@@ -185,10 +248,37 @@ export function Pedidos() {
       <Alert type="error" onClose={() => setError(null)}>{error}</Alert>
       <Alert type="ok" onClose={() => setMensajeOk(null)}>{mensajeOk}</Alert>
 
+      {/* Tarjetas KPI de resumen */}
+      <div className="admin-ped-stats-grid">
+        <StatCard
+          label="Vendido este mes"
+          value={formatearMonto(statsMes.total)}
+          hint={`${statsMes.cantidad} ${statsMes.cantidad === 1 ? 'pedido aprobado' : 'pedidos aprobados'}`}
+          highlight
+        />
+        <StatCard
+          label="Pendientes"
+          value={conteo.pendientes}
+          active={tab === 'pendientes'}
+          onClick={() => setTab('pendientes')}
+        />
+        <StatCard
+          label="Aprobados"
+          value={conteo.aprobados}
+          active={tab === 'aprobados'}
+          onClick={() => setTab('aprobados')}
+        />
+        <StatCard
+          label="Rechazados"
+          value={conteo.rechazados}
+          active={tab === 'rechazados'}
+          onClick={() => setTab('rechazados')}
+        />
+      </div>
+
       <Card title="Gestión de Pedidos">
-        <div className="pedidos-toolbar">
-          <Tabs tabs={tabs} value={tab} onChange={setTab} />
-          <div className="pedidos-search">
+        <div className="admin-ped-toolbar">
+          <div className="admin-ped-search">
             <Input
               id="buscar-pedidos"
               placeholder="Buscar por cliente, correo o código..."
@@ -196,6 +286,14 @@ export function Pedidos() {
               onChange={(e) => setBusqueda(e.target.value)}
             />
           </div>
+          <Button
+            variant={tab === 'todos' ? 'primary' : 'ghost'}
+            size="sm"
+            onClick={() => setTab('todos')}
+            className="admin-ped-btn-todos"
+          >
+            Ver todos ({conteo.todos})
+          </Button>
         </div>
 
         {cargando ? (
@@ -212,319 +310,292 @@ export function Pedidos() {
             }
           />
         ) : (
-          <div className="table-responsive">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Código</th>
-                  <th>Fecha</th>
-                  <th>Cliente</th>
-                  <th>Entrega</th>
-                  <th>Ítems</th>
-                  <th className="text-right">Total</th>
-                  <th>Método</th>
-                  <th>Estado</th>
-                  <th className="text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pedidosFiltrados.map((item) => {
-                  const { pedido, cliente, email } = item
-                  const estado =
-                    pedido.aprobado === true
-                      ? 'Aprobado'
-                      : pedido.aprobado === false
-                      ? 'Rechazado'
-                      : 'Pendiente'
-                  const tone =
-                    pedido.aprobado === true
-                      ? 'ok'
-                      : pedido.aprobado === false
-                      ? 'danger'
-                      : 'warning'
-                  const totalUnidades =
-                    pedido.detalleVentas?.reduce((acc, d) => acc + d.productoCantidad, 0) ?? 0
+          <div className="admin-ped-list">
+            {pedidosFiltrados.map((item) => {
+              const { pedido, cliente, email } = item
+              const abierto = !!expandidos[pedido.idVenta]
+              const esCancelado = Boolean(pedido.cancelado)
+              const estado = esCancelado
+                ? 'Cancelado'
+                : pedido.aprobado === true
+                ? 'Aprobado'
+                : pedido.aprobado === false
+                ? 'Rechazado'
+                : 'Pendiente'
+              const tone = esCancelado
+                ? 'neutral'
+                : pedido.aprobado === true
+                ? 'ok'
+                : pedido.aprobado === false
+                ? 'danger'
+                : 'warning'
+              const totalUnidades =
+                pedido.detalleVentas?.reduce((acc, d) => acc + d.productoCantidad, 0) ?? 0
+              const metodoNombre = pedido.pago?.metodo
+                ? (pedido.pago.metodo.medioPago?.nombreMedio ?? 'Pago')
+                : 'Mercado Pago'
+              const tieneRevision =
+                pedido.aprobado !== null ||
+                Boolean(pedido.fechaRevision) ||
+                Boolean(pedido.revisadoPor) ||
+                Boolean(pedido.motivoRechazo)
 
-                  return (
-                    <tr key={pedido.idVenta}>
-                      <td>
-                        <strong>#{pedido.idVenta}</strong>
-                      </td>
-                      <td>{formatearFecha(pedido.fechaCreacion)}</td>
-                      <td>
-                        <div>
-                          <strong>{cliente || 'Sin cliente'}</strong>
-                          {email && <div className="muted">{email}</div>}
-                        </div>
-                      </td>
-                      <td>
-                        {pedido.direccionEntrega ? (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', fontSize: '0.85rem' }}>
-                            <strong>{pedido.direccionEntrega}</strong>
-                            {pedido.referenciaEntrega && (
-                              <span className="muted" style={{ fontSize: '0.78rem' }}>Ref: {pedido.referenciaEntrega}</span>
-                            )}
-                            {pedido.sede && (
-                              <span className="muted" style={{ fontSize: '0.78rem' }}>Sede: {pedido.sede.nombre}</span>
-                            )}
-                            <span className="muted" style={{ fontSize: '0.78rem' }}>
-                              {pedido.costoEnvio === 0 ? 'Envío: Gratis' : `Envío: S/ ${pedido.costoEnvio?.toFixed(2)}`}
-                              {pedido.minutosMin != null && pedido.minutosMax != null && (
-                                <> · Llega en {pedido.minutosMin}–{pedido.minutosMax} min</>
-                              )}
-                            </span>
-                          </div>
-                        ) : null}
-                      </td>
-                      <td>
-                        {totalUnidades} unid.
-                        <div className="muted" style={{ fontSize: '0.75rem' }}>
-                          ({pedido.detalleVentas?.length ?? 0} ref.)
-                        </div>
-                      </td>
-                      <td className="text-right">
-                        <span className="price">S/ {pedido.ventaTotal.toFixed(2)}</span>
-                      </td>
-                      <td>
-                        {pedido.pago?.metodo ? (
-                          <>
-                            {pedido.pago.metodo.medioPago?.nombreMedio ?? 'Pago'}{' '}
-                            <span className="muted">({pedido.pago.metodo.datosPago ?? '-'})</span>
-                          </>
-                        ) : (
-                          <div>
-                            <div>Mercado Pago</div>
-                            {pedido.mpEstado && (
-                              <div style={{ marginTop: '0.25rem' }}>{renderMpBadge(pedido.mpEstado)}</div>
-                            )}
-                          </div>
-                        )}
-                      </td>
-                      <td>
+              return (
+                <div key={pedido.idVenta} className={`admin-ped-item ${abierto ? 'is-open' : ''}`}>
+                  <div className="admin-ped-row">
+                    <button
+                      type="button"
+                      className="admin-ped-row-toggle"
+                      aria-expanded={abierto}
+                      aria-controls={`pedido-detalles-${pedido.idVenta}`}
+                      onClick={() => toggleExpand(pedido.idVenta)}
+                    >
+                      <ChevronRight size={18} className={`admin-ped-chevron ${abierto ? 'is-open' : ''}`} />
+                      <span className="admin-ped-codigo">#{pedido.idVenta}</span>
+                      <span className="admin-ped-cliente">
+                        <strong className="admin-ped-cliente-nombre">{cliente || 'Sin cliente'}</strong>
+                        {email && <span className="admin-ped-cliente-email">{email}</span>}
+                      </span>
+                      <span className="admin-ped-fecha">{formatearFechaCorta(pedido.fechaCreacion)}</span>
+                      <span className="admin-ped-total">S/ {pedido.ventaTotal.toFixed(2)}</span>
+                      <span className="admin-ped-metodo" title={metodoNombre}>{metodoNombre}</span>
+                      <div className="admin-ped-badges">
                         <Badge tone={tone}>{estado}</Badge>
-                      </td>
-                      <td className="text-right">
-                        <div className="admin-row-actions" style={{ justifyContent: 'flex-end' }}>
-                          <IconButton label="Ver pedido" variant="ghost" onClick={() => setPedidoVer(item)}>
-                            <Eye size={18} strokeWidth={1.5} />
-                          </IconButton>
+                        {renderMpBadge(pedido.mpEstado)}
+                      </div>
+                    </button>
+
+                    <div className="admin-ped-menu-wrap">
+                      <button
+                        type="button"
+                        className="admin-ped-more-btn"
+                        aria-label={`Acciones del pedido #${pedido.idVenta}`}
+                        aria-haspopup="menu"
+                        aria-expanded={menuAbierto === pedido.idVenta}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          toggleMenu(pedido.idVenta)
+                        }}
+                      >
+                        <MoreHorizontal size={18} />
+                      </button>
+
+                      {menuAbierto === pedido.idVenta && (
+                        <div className="admin-ped-dropdown" role="menu">
+                          <button
+                            type="button"
+                            className="admin-ped-menu-item"
+                            role="menuitem"
+                            onClick={() => {
+                              setPedidoVer(item)
+                              setMenuAbierto(null)
+                            }}
+                          >
+                            <Eye size={16} />
+                            <span>Ver detalle</span>
+                          </button>
+
                           {pedido.aprobado === null && (
                             <Can permiso="PEDIDO_APROBAR">
-                              <IconButton label="Aprobar pedido" variant="success" onClick={() => setPedidoAprobar(item)}>
-                                <Check size={18} strokeWidth={1.75} />
-                              </IconButton>
-                              <IconButton
-                                label="Rechazar pedido"
-                                variant="danger"
+                              <button
+                                type="button"
+                                className="admin-ped-menu-item admin-ped-menu-item-success"
+                                role="menuitem"
+                                onClick={() => {
+                                  setPedidoAprobar(item)
+                                  setMenuAbierto(null)
+                                }}
+                              >
+                                <Check size={16} />
+                                <span>Aprobar</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="admin-ped-menu-item admin-ped-menu-item-danger"
+                                role="menuitem"
                                 onClick={() => {
                                   setPedidoRechazar(item)
                                   setMotivoRechazo('')
+                                  setMenuAbierto(null)
                                 }}
                               >
-                                <X size={18} strokeWidth={1.75} />
-                              </IconButton>
+                                <X size={16} />
+                                <span>Rechazar</span>
+                              </button>
                             </Can>
                           )}
                         </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+                      )}
+                    </div>
+                  </div>
+
+                  {abierto && (
+                    <div id={`pedido-detalles-${pedido.idVenta}`} className="admin-ped-expanded">
+                      {/* Columna Entrega */}
+                      <div className="admin-ped-col">
+                        <span className="admin-ped-col-title">Entrega</span>
+                        <div className="admin-ped-entrega-info">
+                          {pedido.direccionEntrega ? (
+                            <>
+                              <strong>{pedido.direccionEntrega}</strong>
+                              {pedido.referenciaEntrega && (
+                                <span className="muted">Ref: {pedido.referenciaEntrega}</span>
+                              )}
+                              {pedido.sede && (
+                                <span className="muted">Sede: {pedido.sede.nombre}</span>
+                              )}
+                              <span className="muted">
+                                {pedido.costoEnvio === 0
+                                  ? 'Envío: Gratis'
+                                  : `Envío: S/ ${pedido.costoEnvio?.toFixed(2)}`}
+                                {pedido.minutosMin != null && pedido.minutosMax != null && (
+                                  <> · Llega en {pedido.minutosMin}–{pedido.minutosMax} min</>
+                                )}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="muted">Sin datos de entrega</span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Columna Productos */}
+                      <div className="admin-ped-col">
+                        <span className="admin-ped-col-title">Productos ({totalUnidades} unid.)</span>
+                        <div className="admin-ped-prods-list">
+                          {pedido.detalleVentas?.map((det) => {
+                            const prodNombre = det.varianteProducto?.tipoProducto?.nombreProducto ?? 'Producto'
+                            const talla = det.varianteProducto?.talla
+                            const color = det.varianteProducto?.color
+                            const variacion = [talla && `Talla: ${talla}`, color && `Color: ${color}`].filter(Boolean).join(' · ')
+
+                            return (
+                              <div key={det.id} className="admin-ped-prod-row">
+                                <div className="admin-ped-prod-main">
+                                  <span className="admin-ped-prod-cant">{det.productoCantidad}x</span>
+                                  <div>
+                                    <div className="admin-ped-prod-nombre">{prodNombre}</div>
+                                    {variacion && (
+                                      <div className="admin-ped-prod-variante">{variacion}</div>
+                                    )}
+                                  </div>
+                                </div>
+                                <span className="admin-ped-prod-subtotal">S/ {det.precioTotal.toFixed(2)}</span>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Columna Revisión (si aplica) */}
+                      {tieneRevision && (
+                        <div className="admin-ped-col">
+                          <span className="admin-ped-col-title">Revisión</span>
+                          <div className="admin-ped-rev-info">
+                            {pedido.revisadoPor && (
+                              <div>
+                                <span className="muted">Revisado por: </span>
+                                <strong>{pedido.revisadoPor}</strong>
+                              </div>
+                            )}
+                            {pedido.fechaRevision && (
+                              <div>
+                                <span className="muted">Fecha de revisión: </span>
+                                <strong>{formatearFecha(pedido.fechaRevision)}</strong>
+                              </div>
+                            )}
+                            {pedido.motivoRechazo && (
+                              <div className="admin-ped-rev-motivo">
+                                <span className="muted">Motivo de rechazo:</span>
+                                <p>{pedido.motivoRechazo}</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </div>
         )}
       </Card>
 
       {/* Modal Ver Detalle */}
-      <Modal
+      <PedidoDetalleModal
         open={pedidoVer !== null}
-        title={`Detalle del pedido #${pedidoVer?.pedido.idVenta ?? ''}`}
-        subtitle={pedidoVer?.pedido.fechaCreacion ? `Realizado el ${formatearFecha(pedidoVer.pedido.fechaCreacion)}` : undefined}
-        onClose={() => setPedidoVer(null)}
-        size="lg"
-        footer={
-          <Button variant="ghost" onClick={() => setPedidoVer(null)}>
-            Cerrar
-          </Button>
+        pedido={pedidoVer?.pedido ?? null}
+        cliente={
+          pedidoVer
+            ? { nombre: pedidoVer.cliente, email: pedidoVer.email }
+            : undefined
         }
-      >
-        {pedidoVer && (
-          <div>
-            <div className="pedido-modal-meta">
-              <div className="pedido-modal-meta-item">
-                <span className="ui-label">Cliente</span>
-                <strong>{pedidoVer.cliente || 'No especificado'}</strong>
-                {pedidoVer.email && <span className="muted">{pedidoVer.email}</span>}
-              </div>
-              {pedidoVer.pedido.direccionEntrega && (
-                <div className="pedido-modal-meta-item">
-                  <span className="ui-label">Entrega</span>
-                  <strong>{pedidoVer.pedido.direccionEntrega}</strong>
-                  {pedidoVer.pedido.referenciaEntrega && (
-                    <span className="muted">Ref: {pedidoVer.pedido.referenciaEntrega}</span>
-                  )}
-                  {pedidoVer.pedido.sede && (
-                    <span className="muted">Sede: {pedidoVer.pedido.sede.nombre}</span>
-                  )}
-                  <span className="muted">
-                    {pedidoVer.pedido.costoEnvio === 0
-                      ? 'Envío: Gratis'
-                      : `Envío: S/ ${pedidoVer.pedido.costoEnvio?.toFixed(2)}`}
-                    {pedidoVer.pedido.minutosMin != null && pedidoVer.pedido.minutosMax != null && (
-                      <> · Llega en {pedidoVer.pedido.minutosMin}–{pedidoVer.pedido.minutosMax} min</>
-                    )}
-                  </span>
-                </div>
-              )}
-              <div className="pedido-modal-meta-item">
-                <span className="ui-label">Método de pago</span>
-                {pedidoVer.pedido.pago?.metodo ? (
-                  <>
-                    <strong>{pedidoVer.pedido.pago.metodo.medioPago?.nombreMedio ?? 'Pago'}</strong>
-                    <span className="muted">{pedidoVer.pedido.pago.metodo.datosPago}</span>
-                  </>
-                ) : (
-                  <>
-                    <strong>Mercado Pago</strong>
-                    {pedidoVer.pedido.mpEstado && (
-                      <div style={{ marginTop: '0.25rem' }}>
-                        {renderMpBadge(pedidoVer.pedido.mpEstado)}
-                      </div>
-                    )}
-                    {pedidoVer.pedido.mpPaymentId && (
-                      <div className="muted" style={{ fontSize: '0.8rem', marginTop: '0.25rem' }}>
-                        ID Pago: {pedidoVer.pedido.mpPaymentId}
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-              <div className="pedido-modal-meta-item">
-                <span className="ui-label">Estado</span>
-                <div>
-                  <Badge
-                    tone={
-                      pedidoVer.pedido.aprobado === true
-                        ? 'ok'
-                        : pedidoVer.pedido.aprobado === false
-                        ? 'danger'
-                        : 'warning'
-                    }
-                  >
-                    {pedidoVer.pedido.aprobado === true
-                      ? 'Aprobado'
-                      : pedidoVer.pedido.aprobado === false
-                      ? 'Rechazado'
-                      : 'Pendiente'}
-                  </Badge>
-                </div>
-              </div>
-              <div className="pedido-modal-meta-item">
-                <span className="ui-label">Total del pedido</span>
-                <span className="price">S/ {pedidoVer.pedido.ventaTotal.toFixed(2)}</span>
-              </div>
-            </div>
-
-            <div className="table-responsive">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Producto</th>
-                    <th>Talla</th>
-                    <th>Color</th>
-                    <th className="text-right">Cantidad</th>
-                    <th className="text-right">Subtotal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pedidoVer.pedido.detalleVentas?.map((det) => (
-                    <tr key={det.id}>
-                      <td>
-                        <strong>{det.varianteProducto?.tipoProducto?.nombreProducto ?? 'Producto'}</strong>
-                        <div className="muted" style={{ fontSize: '0.75rem' }}>
-                          Cód: {det.varianteProducto?.codigoVariante ?? '-'}
-                        </div>
-                      </td>
-                      <td>{det.varianteProducto?.talla ?? '-'}</td>
-                      <td>{det.varianteProducto?.color ?? '-'}</td>
-                      <td className="text-right">{det.productoCantidad}</td>
-                      <td className="text-right">
-                        S/ {det.precioTotal.toFixed(2)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  {pedidoVer.pedido.costoEnvio != null && (
-                    <tr>
-                      <td colSpan={4} className="text-right" style={{ color: 'var(--text-muted)' }}>
-                        Envío:
-                      </td>
-                      <td className="text-right" style={{ color: 'var(--text-muted)' }}>
-                        {pedidoVer.pedido.costoEnvio === 0 ? 'Gratis' : `S/ ${pedidoVer.pedido.costoEnvio.toFixed(2)}`}
-                      </td>
-                    </tr>
-                  )}
-                  <tr>
-                    <td colSpan={4} className="text-right" style={{ fontWeight: 600 }}>
-                      Total:
-                    </td>
-                    <td className="text-right" style={{ fontWeight: 600 }}>
-                      S/ {pedidoVer.pedido.ventaTotal.toFixed(2)}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-
-            {(pedidoVer.pedido.aprobado !== null ||
-              pedidoVer.pedido.fechaRevision ||
-              pedidoVer.pedido.revisadoPor) && (
-              <div className="pedido-revision-box">
-                <span className="ui-label">Información de revisión</span>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', marginTop: '0.5rem', fontSize: '0.875rem' }}>
-                  <div>
-                    <span className="muted">Revisado por: </span>
-                    <strong>{pedidoVer.pedido.revisadoPor || 'No registrado'}</strong>
-                  </div>
-                  <div>
-                    <span className="muted">Fecha de revisión: </span>
-                    <strong>{formatearFecha(pedidoVer.pedido.fechaRevision)}</strong>
-                  </div>
-                </div>
-
-                {pedidoVer.pedido.motivoRechazo && (
-                  <div className="pedido-motivo-rechazo">
-                    <strong>Motivo de rechazo:</strong>
-                    <p style={{ marginTop: '0.25rem', whiteSpace: 'pre-wrap' }}>
-                      {pedidoVer.pedido.motivoRechazo}
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-      </Modal>
+        onClose={() => setPedidoVer(null)}
+        acciones={
+          pedidoVer?.pedido.aprobado === null ? (
+            <Can permiso="PEDIDO_APROBAR">
+              <Button
+                variant="success"
+                onClick={() => {
+                  setPedidoAprobar(pedidoVer)
+                  setPedidoVer(null)
+                }}
+              >
+                <Check size={16} />
+                Aprobar
+              </Button>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  setPedidoRechazar(pedidoVer)
+                  setMotivoRechazo('')
+                  setPedidoVer(null)
+                }}
+              >
+                <X size={16} />
+                Rechazar
+              </Button>
+            </Can>
+          ) : undefined
+        }
+      />
 
       {/* Modal Confirmar Aprobación */}
-      <ConfirmModal
+      <Modal
         open={pedidoAprobar !== null}
         title="Aprobar pedido"
-        message={
+        onClose={() => {
+          if (!aprobando) setPedidoAprobar(null)
+        }}
+        size="sm"
+        footer={
           <>
-            ¿Estás seguro de que deseas aprobar el pedido{' '}
-            <strong>#{pedidoAprobar?.pedido.idVenta}</strong> de{' '}
-            <strong>{pedidoAprobar?.cliente || 'Cliente'}</strong> por un total de{' '}
-            <strong>S/ {pedidoAprobar?.pedido.ventaTotal.toFixed(2)}</strong>?
+            <Button
+              variant="ghost"
+              onClick={() => setPedidoAprobar(null)}
+              disabled={aprobando}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="success"
+              loading={aprobando}
+              onClick={handleAprobar}
+            >
+              <Check size={16} />
+              Aprobar pedido
+            </Button>
           </>
         }
-        confirmText="Aprobar pedido"
-        loading={aprobando}
-        onConfirm={handleAprobar}
-        onClose={() => setPedidoAprobar(null)}
-      />
+      >
+        <p>
+          ¿Estás seguro de que deseas aprobar el pedido{' '}
+          <strong>#{pedidoAprobar?.pedido.idVenta}</strong> de{' '}
+          <strong>{pedidoAprobar?.cliente || 'Cliente'}</strong> por un total de{' '}
+          <strong>S/ {pedidoAprobar?.pedido.ventaTotal.toFixed(2)}</strong>?
+        </p>
+      </Modal>
 
       {/* Modal Rechazar Pedido */}
       <Modal
@@ -554,6 +625,7 @@ export function Pedidos() {
               loading={rechazando}
               onClick={handleRechazar}
             >
+              <X size={16} />
               Rechazar pedido
             </Button>
           </>

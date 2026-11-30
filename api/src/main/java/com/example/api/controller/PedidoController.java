@@ -50,6 +50,19 @@ public class PedidoController {
         return registroVentaService.todosLosPedidos();
     }
 
+    // El cliente cancela su pedido pendiente sin pagar: devuelve stock y queda como cancelado
+    @org.springframework.web.bind.annotation.PatchMapping("/{idVenta}/cancelar")
+    public VentaProducto cancelar(@org.springframework.web.bind.annotation.PathVariable String idVenta) {
+        return registroVentaService.cancelarPorCliente(idVenta);
+    }
+
+    // Body: {"items":[{"codigoVariante":"...","cantidadVariante":2}]}; 0 = quitar ese producto
+    @org.springframework.web.bind.annotation.PutMapping("/{idVenta}/items")
+    public VentaProducto editarCantidades(@org.springframework.web.bind.annotation.PathVariable String idVenta,
+                                         @RequestBody VentaRequest ventaRequest) {
+        return registroVentaService.editarCantidades(idVenta, ventaRequest == null ? null : ventaRequest.getItems());
+    }
+
     // Body: {"aprobado": false, "motivo": "El pago no llegó a la cuenta"}
     @org.springframework.web.bind.annotation.PatchMapping("/{idVenta}/revision")
     public VentaProducto revisar(@org.springframework.web.bind.annotation.PathVariable String idVenta,

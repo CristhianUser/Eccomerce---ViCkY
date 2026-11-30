@@ -31,6 +31,9 @@ export interface PermisosUsuario {
 export interface Me { email: string; nombreCompleto: string; roles: string[]; permisos: Permiso[] }
 export interface Categoria { id: number; nombreCategoria: string }
 export interface Genero { id: number; nombreGenero: string }
+const GENEROS: Record<string, string> = { M: 'Mujer', U: 'Unisex', V: 'Varón' }
+/** En BD el género viene como código: M = Mujer, U = Unisex, V = Varón. */
+export const etiquetaGenero = (g?: Genero | null) => (g ? GENEROS[g.nombreGenero?.trim().toUpperCase()] ?? g.nombreGenero : '')
 export interface Producto {
   id: number; codigoProducto: string; nombreProducto: string; descripcionProducto: string
   categoria: Categoria; genero: Genero
@@ -47,6 +50,7 @@ export interface DetalleVenta { id: number; varianteProducto: Variante; precioUn
 export interface Venta {
   idVenta: string; detalleVentas: DetalleVenta[]; ventaTotal: number
   pago: { id: number; monto: number; metodo: MetodoPago | null }; fechaCreacion: string; aprobado: boolean | null
+  cancelado: boolean | null
   motivoRechazo: string | null; fechaRevision: string | null; revisadoPor: string | null
   // Entrega (ventaTotal ya incluye costoEnvio). Null en pedidos anteriores a las sedes
   direccionEntrega: string | null; referenciaEntrega: string | null

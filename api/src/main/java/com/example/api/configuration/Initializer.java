@@ -21,6 +21,13 @@ public class Initializer implements CommandLineRunner {
     private final GeneroRepository generoRepository;
     private final MedioPagoRepository medioPagoRepository;
     private final com.example.api.repository.MetodoPagoRepository metodoPagoRepository;
+    private final com.example.api.repository.UserRepository userRepository;
+    private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+    // Admin base: credenciales en application.properties (no se sube a git); vacío = no se crea
+    @org.springframework.beans.factory.annotation.Value("${app.admin.email:}")
+    private String adminEmail;
+    @org.springframework.beans.factory.annotation.Value("${app.admin.password:}")
+    private String adminPassword;
 
     @Override
     public void run(String... args) throws Exception {
@@ -41,6 +48,23 @@ public class Initializer implements CommandLineRunner {
                 role.getPermisosIniciales().stream().map(Enum::name).filter(nuevos::contains).forEach(rol.getPermisos()::add);
             }
             rolRepository.save(rol);
+        }
+
+        if (!adminEmail.isBlank() && !adminPassword.isBlank() && userRepository.findByEmail(adminEmail) == null) {
+            Usuario admin = new Usuario();
+            admin.setEmail(adminEmail);
+            admin.setPassword(passwordEncoder.encode(adminPassword));
+            admin.setNombres("Administrador");
+            admin.setApellidoPaterno("Vicky");
+            admin.setApellidoMaterno("");
+            admin.setNombreCompleto("Administrador Vicky");
+            admin.setAccountNonExpired(true);
+            admin.setAccountNonLocked(true);
+            admin.setCredentialsNonExpired(true);
+            admin.setEnabled(true);
+            admin.setRoles(new HashSet<>(Set.of(rolRepository.findByNombreRol(Role.ADMIN.name()), rolRepository.findByNombreRol(Role.USER.name()))));
+            userRepository.save(admin);
+            System.out.println("Admin base creado: " + adminEmail);
         }
 
         if (categoriaRepository.count() == 0){

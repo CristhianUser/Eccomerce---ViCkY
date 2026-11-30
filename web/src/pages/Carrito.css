@@ -1,0 +1,756 @@
+/* =======================================================
+   CARRITO - Estilos dedicados de la página
+   ======================================================= */
+
+/* 1) Encabezado 'Tu bolsa' */
+.cart-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.cart-header-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.cart-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.1;
+  margin: 0;
+}
+
+.cart-back-link {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  transition: color 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cart-back-link:hover {
+  color: var(--accent);
+}
+
+/* 2) Indicador de pasos: 1 Bolsa · 2 Entrega · 3 Pago · 4 Confirmación */
+.cart-steps {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  margin-bottom: 1.75rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.825rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  scroll-margin-top: 5rem;
+  overflow-x: auto;
+}
+
+.cart-step {
+  color: var(--text-muted);
+  font-weight: 500;
+  transition: color 0.15s ease;
+  white-space: nowrap;
+}
+
+.cart-step-active {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.cart-step-done {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.cart-step-sep {
+  color: var(--border-strong);
+  font-weight: 700;
+}
+
+/* 3) Layout Koala UI: Dos columnas lado a lado en desktop */
+.cart-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 1023px) {
+  .cart-grid {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+}
+
+/* Tarjetas principales izquierda y derecha */
+.cart-left-card,
+.cart-right-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 12px);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.cart-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 1.5rem 0.85rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.cart-card-title {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+}
+
+.cart-card-count {
+  font-size: 0.825rem;
+  font-weight: 500;
+}
+
+/* 4) Filas compactas de producto (miniatura 64px) */
+.cart-items-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cart-compact-item {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.85rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  transition: background-color 0.12s ease;
+}
+
+.cart-compact-item:hover {
+  background-color: rgba(0, 0, 0, 0.015);
+}
+
+.cart-compact-img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.cart-compact-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.cart-compact-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.cart-compact-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cart-compact-meta {
+  font-size: 0.775rem;
+  color: var(--text-muted);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cart-compact-qty-group {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  overflow: hidden;
+  width: fit-content;
+  margin-top: 0.15rem;
+}
+
+.cart-compact-qty-btn {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text);
+  transition: background-color 0.12s ease;
+  padding: 0;
+}
+
+.cart-compact-qty-btn:hover:not(:disabled) {
+  background-color: var(--bg-subtle);
+}
+
+.cart-compact-qty-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.cart-compact-qty-val {
+  min-width: 26px;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.cart-stock-warning {
+  font-size: 0.72rem;
+  color: var(--danger);
+  margin-top: 0.15rem;
+}
+
+.cart-compact-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.cart-compact-subtotal {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.cart-compact-del-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.cart-compact-del-btn:hover {
+  color: var(--danger);
+  background-color: var(--danger-soft);
+}
+
+/* 5) Resumen del pedido (debajo de los ítems en columna izquierda) */
+.cart-financial-summary {
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  background-color: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.cart-summary-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+.cart-delivery-info-note {
+  font-size: 0.775rem;
+  color: var(--text-muted);
+  background-color: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0.4rem 0.65rem;
+  border-left: 3px solid var(--accent);
+}
+
+.cart-delivery-info-note em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cart-free-shipping-tag {
+  font-size: 0.75rem;
+  color: var(--ok);
+  background-color: var(--ok-soft);
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--radius-sm);
+  display: inline-block;
+  font-weight: 500;
+  width: fit-content;
+}
+
+.cart-total-row {
+  margin-top: 0.35rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--border);
+}
+
+.cart-total-label {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.cart-total-val {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cart-vaciar-row {
+  margin-top: 0.35rem;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.cart-vaciar-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.cart-vaciar-link:hover {
+  color: var(--danger);
+}
+
+/* 6) Columna Derecha: Datos de pago (Entrega + Método de pago + Botón) */
+.cart-right-content {
+  padding: 1.25rem 1.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.cart-section-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.cart-section-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* Direcciones */
+.cart-addresses-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cart-address-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border);
+  background-color: var(--surface);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.cart-address-card:hover {
+  border-color: var(--border-strong);
+}
+
+.cart-address-card.is-selected {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.cart-address-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cart-radio-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.cart-radio-dot.is-checked {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+
+.cart-radio-dot.is-checked::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #ffffff;
+}
+
+.cart-address-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.cart-address-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cart-address-desc {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.cart-address-ref {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.cart-address-del-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0.35rem;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.cart-address-del-btn:hover {
+  color: var(--danger);
+  background-color: var(--danger-soft);
+}
+
+/* Grilla de métodos de pago (tarjetas ≈ 72px) */
+.cart-payment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.6rem;
+}
+
+.cart-payment-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 72px;
+  padding: 0.65rem 0.75rem;
+  padding-right: 1.6rem;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+
+.cart-payment-card:hover {
+  border-color: var(--border-strong);
+}
+
+.cart-payment-card.is-selected {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.cart-payment-card-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+
+.cart-payment-card-sub {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 0.15rem;
+  line-height: 1.2;
+}
+
+.cart-payment-card-radio {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.cart-payment-card.is-selected .cart-payment-card-radio {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+
+.cart-payment-card.is-selected .cart-payment-card-radio::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #ffffff;
+}
+
+.cart-payment-card-del {
+  position: absolute;
+  bottom: 0.35rem;
+  right: 0.35rem;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0.2rem;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease, background-color 0.15s ease;
+  line-height: 1;
+}
+
+.cart-payment-card-del:hover {
+  color: var(--danger);
+  background-color: var(--danger-soft);
+}
+
+.cart-payment-card-add {
+  border-style: dashed;
+  background-color: transparent;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem;
+  gap: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.cart-payment-card-add:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background-color: rgba(232, 89, 12, 0.04);
+}
+
+/* Aviso demo siempre visible encima del formulario de tarjeta */
+.cart-demo-alert {
+  margin-bottom: 0;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.cart-demo-alert-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  color: var(--text);
+}
+
+.cart-demo-alert-body strong {
+  color: var(--warning);
+  font-size: 0.8rem;
+}
+
+.cart-demo-alert-body code {
+  font-family: monospace;
+  background-color: rgba(0, 0, 0, 0.06);
+  padding: 0.1rem 0.28rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.mp-card-brick-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+/* Formularios inline (agregar dirección y agregar método) */
+.cart-inline-form-box {
+  padding: 0.85rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.cart-inline-form-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cart-inline-form-title {
+  font-size: 0.825rem;
+  font-weight: 600;
+}
+
+.cart-inline-close-btn {
+  background: none;
+  border: none;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--text-muted);
+  padding: 0 0.25rem;
+}
+
+.cart-inline-close-btn:hover {
+  color: var(--text);
+}
+
+.cart-inline-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.cart-map-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.cart-mapa-pin-wrapper {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.cart-inline-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+/* Sección de confirmación y brick */
+.cart-confirm-section {
+  margin-top: 0.5rem;
+}
+
+.cart-confirm-btn {
+  font-size: 0.95rem;
+  padding: 0.85rem 1.25rem;
+}
+
+.cart-disabled-text {
+  font-size: 0.8rem;
+  color: var(--danger);
+  margin-top: 0.4rem;
+  text-align: center;
+  font-weight: 500;
+}
+
+.cart-auth-box {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  text-align: center;
+}
+
+.cart-auth-link {
+  font-size: 0.8rem;
+}
+
+/* 7) Carrito vacío y pedido exitoso */
+.cart-empty-card {
+  max-width: 500px;
+  margin: 3rem auto;
+}
+
+.order-success-card {
+  max-width: 640px;
+  margin: 2rem auto;
+  padding: 2rem;
+}
+
+.order-success-title {
+  font-weight: 700;
+  font-size: 1.15rem;
+  display: block;
+}
+
+.order-success-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}

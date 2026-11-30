@@ -14,6 +14,7 @@ import { Alert, Badge, Button, EmptyState, Loading } from '../components/ui'
 import { api, ApiError } from '../lib/api'
 import { useCart } from '../lib/cart'
 import type { Producto, Variante } from '../lib/types'
+import { etiquetaGenero } from '../lib/types'
 import { ProductCard } from './Catalogo'
 
 export function ProductoDetalle() {
@@ -287,7 +288,7 @@ export function ProductoDetalle() {
           <div className="detalle-header">
             <div className="detalle-meta-badge">
               <Badge tone="accent">
-                {producto.categoria?.nombreCategoria || 'Colección'} · {producto.genero?.nombreGenero || 'Unisex'}
+                {producto.categoria?.nombreCategoria || 'Colección'} · {etiquetaGenero(producto.genero) || 'Unisex'}
               </Badge>
             </div>
             <h1 className="detalle-title">{producto.nombreProducto}</h1>

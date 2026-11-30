@@ -6,7 +6,9 @@ import { api, ApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
 export function Registro() {
-  const [numDoc, setNumDoc] = useState('')
+  const [nombres, setNombres] = useState('')
+  const [apellidoPaterno, setApellidoPaterno] = useState('')
+  const [apellidoMaterno, setApellidoMaterno] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -18,17 +20,14 @@ export function Registro() {
     e.preventDefault()
     setError(null)
 
-    if (numDoc.trim().length !== 8 || !/^\d{8}$/.test(numDoc.trim())) {
-      setError('El documento debe ser un DNI de 8 dígitos.')
-      return
-    }
-
     setCargando(true)
     try {
       await api('/auth/signUser', {
         method: 'POST',
         body: JSON.stringify({
-          numDoc: numDoc.trim(),
+          nombres: nombres.trim(),
+          apellidoPaterno: apellidoPaterno.trim(),
+          apellidoMaterno: apellidoMaterno.trim(),
           email: email.trim(),
           password,
         }),
@@ -72,14 +71,32 @@ export function Registro() {
 
           <form onSubmit={handleSubmit} className="form-group">
             <Input
-              id="numDoc"
-              label="DNI (8 dígitos)"
+              id="nombres"
+              label="Nombres"
               type="text"
-              maxLength={8}
-              value={numDoc}
-              onChange={(e) => setNumDoc(e.target.value.replace(/\D/g, ''))}
+              value={nombres}
+              onChange={(e) => setNombres(e.target.value)}
               required
-              placeholder="12345678"
+              autoComplete="given-name"
+            />
+
+            <Input
+              id="apellidoPaterno"
+              label="Apellido paterno"
+              type="text"
+              value={apellidoPaterno}
+              onChange={(e) => setApellidoPaterno(e.target.value)}
+              required
+              autoComplete="family-name"
+            />
+
+            <Input
+              id="apellidoMaterno"
+              label="Apellido materno"
+              type="text"
+              value={apellidoMaterno}
+              onChange={(e) => setApellidoMaterno(e.target.value)}
+              required
             />
 
             <Input

@@ -218,6 +218,107 @@ public class RegistroVentaServiceImpl implements RegistroVentaService {
                 .toList();
     }
 
+    // Pedido propio que el cliente aún puede tocar: pendiente y sin pago en curso o aprobado en Mercado Pago
+    private VentaProducto pedidoEditableDelCliente(String idVenta) {
+        String email = emailActual();
+        VentaProducto venta = ventaProductoRepository.findById(idVenta)
+                .filter(v -> v.getUsuario() != null && email.equals(v.getUsuario().getEmail()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado"));
+        if (venta.getAprobado() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Este pedido ya fue revisado y no se puede cambiar");
+        }
+        boolean pagoEnCurso = venta.getMpPaymentId() != null && !venta.getMpPaymentId().isBlank()
+                && !"rejected".equals(venta.getMpEstado());
+        if (pagoEnCurso) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Este pedido ya tiene un pago en Mercado Pago y no se puede cambiar");
+        }
+        return venta;
+    }
+
+    // Suma (o resta, si delta < 0) stock a la variante del detalle y la reactiva si vuelve a tener stock
+    private void moverStock(DetalleVenta d, int delta) {
+        VarianteProducto v = varianteProductoRepository.findForUpdate(d.getVarianteProducto().getCodigoVariante());
+        if (v == null) return;
+        int actual = v.getStock() == null ? 0 : v.getStock();
+        if (actual + delta < 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Stock insuficiente para " + v.getCodigoVariante() + " (disponible: " + actual + ")");
+        }
+        v.setStock(actual + delta);
+        v.setEstado(actual + delta > 0);
+    }
+
+    @Transactional
+    @Override
+    public VentaProducto cancelarPorCliente(String idVenta) {
+        VentaProducto venta = pedidoEditableDelCliente(idVenta);
+        for (DetalleVenta d : venta.getDetalleVentas()) moverStock(d, d.getProductoCantidad());
+        venta.setAprobado(false);
+        venta.setCancelado(true);
+        venta.setMotivoRechazo("Cancelado por el cliente");
+        venta.setFechaRevision(new java.util.Date());
+        venta.setRevisadoPor(emailActual());
+        log.info("Pedido {} cancelado por el cliente", idVenta);
+        return venta;
+    }
+
+    // Cambia cantidades de los productos que ya tiene el pedido (0 = quitar). No agrega productos nuevos.
+    // shortcut: el link de MP anterior sigue vivo; si alguien paga con él, el monto no cuadra y queda "monto_distinto" para el admin
+    @Transactional
+    @Override
+    public VentaProducto editarCantidades(String idVenta, java.util.Collection<ItemsRequest> items) {
+        if (items == null || items.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Indica las cantidades a cambiar");
+        }
+        VentaProducto venta = pedidoEditableDelCliente(idVenta);
+        java.util.Map<String, DetalleVenta> porCodigo = new java.util.HashMap<>();
+        for (DetalleVenta d : venta.getDetalleVentas()) porCodigo.put(d.getVarianteProducto().getCodigoVariante(), d);
+
+        for (ItemsRequest item : items) {
+            DetalleVenta d = porCodigo.get(item.getCodigoVariante());
+            if (d == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El producto " + item.getCodigoVariante() + " no está en este pedido");
+            }
+            Integer nueva = item.getCantidadVariante();
+            if (nueva == null || nueva < 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cantidad inválida para " + item.getCodigoVariante());
+            }
+            int delta = d.getProductoCantidad() - nueva; // positivo = vuelve al stock
+            if (delta != 0) moverStock(d, delta);
+            d.setProductoCantidad(nueva);
+            d.setPrecioTotal(Math.round(d.getPrecioUnitario() * nueva * 100) / 100.0);
+        }
+
+        List<DetalleVenta> quitados = venta.getDetalleVentas().stream().filter(d -> d.getProductoCantidad() == 0).toList();
+        if (quitados.size() == venta.getDetalleVentas().size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Para quitar todos los productos, cancela el pedido");
+        }
+        quitados.forEach(venta.getDetalleVentas()::remove);
+        detalleVentaRepository.deleteAll(quitados);
+
+        double subtotal = Math.round(venta.getDetalleVentas().stream().mapToDouble(DetalleVenta::getPrecioTotal).sum() * 100) / 100.0;
+        double envio = venta.getCostoEnvio() == null ? 0 : venta.getCostoEnvio();
+        if (venta.getLatitudEntrega() != null && venta.getLongitudEntrega() != null) {
+            Envio.Cotizacion c = Envio.cotizar(sedeRepository.findByActivaTrue(), venta.getLatitudEntrega(), venta.getLongitudEntrega(), subtotal);
+            venta.setSede(c.sede());
+            venta.setDistanciaKm(c.distanciaKm());
+            venta.setCostoEnvio(c.costoEnvio());
+            venta.setMinutosMin(c.minutosMin());
+            venta.setMinutosMax(c.minutosMax());
+            envio = c.costoEnvio();
+        }
+        double total = Math.round((subtotal + envio) * 100) / 100.0;
+        venta.setVentaTotal(total);
+        if (venta.getPago() != null) venta.getPago().setMonto(total);
+        if (venta.getMpPreferenceId() != null) {
+            MercadoPagoService.Preferencia pref = mercadoPagoService.crearPreferencia(venta);
+            venta.setMpPreferenceId(pref.id());
+            venta.setMpInitPoint(pref.initPoint());
+        }
+        log.info("Pedido {} editado por el cliente: total {}", idVenta, total);
+        return venta;
+    }
+
     // Aprobar o rechazar un pedido pendiente. Rechazar exige motivo y devuelve el stock que el pedido había descontado.
     @Transactional
     @Override

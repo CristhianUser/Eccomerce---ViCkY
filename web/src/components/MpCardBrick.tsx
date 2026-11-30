@@ -113,6 +113,36 @@ export function MpCardBrick({ amount, email, onSubmit }: MpCardBrickProps) {
             amount,
             payer: email ? { email } : undefined,
           },
+          customization: {
+            visual: {
+              hideFormTitle: true,
+              style: {
+                theme: 'flat',
+                customVariables: {
+                  baseColor: '#e8590c',
+                  baseColorFirstVariant: '#c2410c',
+                  baseColorSecondVariant: '#f4a26b',
+                  textPrimaryColor: '#0c0c0c',
+                  textSecondaryColor: '#5f5b56',
+                  inputBackgroundColor: '#ffffff',
+                  formBackgroundColor: '#ffffff',
+                  outlinePrimaryColor: '#e0ddd8',
+                  buttonTextColor: '#ffffff',
+                  errorColor: '#c0392b',
+                  successColor: '#2e7d47',
+                  fontSizeSmall: '13px',
+                  fontSizeMedium: '15px',
+                  fontWeightSemiBold: '600',
+                  borderRadiusSmall: '6px',
+                  borderRadiusMedium: '10px',
+                  borderRadiusLarge: '12px',
+                  formPadding: '0px',
+                  inputVerticalPadding: '12px',
+                  inputHorizontalPadding: '14px',
+                },
+              },
+            },
+          },
           callbacks: {
             onReady: () => {
               if (!cancelado) {
@@ -164,6 +194,7 @@ export function MpCardBrick({ amount, email, onSubmit }: MpCardBrickProps) {
 
   return (
     <div className="mp-card-brick-wrapper">
+      <h4 className="cart-section-title">Tarjeta de crédito o débito</h4>
       {cargando && <Loading text="Cargando pago con tarjeta..." />}
       {errorCarga && <Alert type="error">{errorCarga}</Alert>}
       <div

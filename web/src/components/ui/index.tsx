@@ -114,6 +114,57 @@ export function SectionTitle({ title, subtitle, actions }: { title: string; subt
 }
 
 // ---------- Contenedores ----------
+export type StatCardProps = {
+  label: string
+  value: ReactNode
+  hint?: ReactNode
+  highlight?: boolean
+  active?: boolean
+  onClick?: () => void
+  className?: string
+}
+
+export function StatCard({
+  label,
+  value,
+  hint,
+  highlight,
+  active,
+  onClick,
+  className,
+}: StatCardProps) {
+  const content = (
+    <>
+      <span className="ui-stat-label">{label}</span>
+      <span className="ui-stat-value">{value}</span>
+      {hint && <span className="ui-stat-hint">{hint}</span>}
+    </>
+  )
+
+  const classes = cx(
+    'ui-stat-card',
+    highlight && 'ui-stat-highlight',
+    active && 'ui-stat-active',
+    onClick && 'ui-stat-clickable',
+    className
+  )
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        className={classes}
+        onClick={onClick}
+        aria-pressed={active ? 'true' : 'false'}
+      >
+        {content}
+      </button>
+    )
+  }
+
+  return <div className={classes}>{content}</div>
+}
+
 export function Card({ title, subtitle, actions, footer, padded = true, className, children }: {
   title?: string; subtitle?: string; actions?: ReactNode; footer?: ReactNode
   padded?: boolean; className?: string; children: ReactNode

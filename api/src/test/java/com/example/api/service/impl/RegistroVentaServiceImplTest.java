@@ -162,4 +162,51 @@ class RegistroVentaServiceImplTest {
         assertEquals(402, e.getStatusCode().value());
         assertEquals("Tu tarjeta no tiene fondos suficientes", e.getReason());
     }
+
+    ItemsRequest cantidad(int n) {
+        ItemsRequest i = new ItemsRequest();
+        i.setCodigoVariante("POL-M-001-ROJ-M");
+        i.setCantidadVariante(n);
+        return i;
+    }
+
+    @Test
+    void clienteCancelaPedidoPendienteYVuelveElStock() {
+        VentaProducto v = pedidoMp();
+        assertEquals(2, variante.getStock());
+        service.cancelarPorCliente(v.getIdVenta());
+        assertEquals(3, variante.getStock());
+        assertTrue(v.getCancelado());
+        assertFalse(v.getAprobado());
+        var e = assertThrows(ResponseStatusException.class, () -> service.cancelarPorCliente(v.getIdVenta()));
+        assertEquals(409, e.getStatusCode().value()); // ya no se puede tocar
+    }
+
+    @Test
+    void clienteEditaCantidadesYSeRecalculaTotal() {
+        VentaProducto v = pedidoMp();
+        double envio = v.getCostoEnvio();
+        service.editarCantidades(v.getIdVenta(), java.util.List.of(cantidad(2)));
+        assertEquals(1, variante.getStock());
+        assertEquals(Math.round((59.80 + v.getCostoEnvio()) * 100) / 100.0, v.getVentaTotal(), 0.001);
+        assertEquals(v.getVentaTotal(), v.getPago().getMonto(), 0.001);
+        verify(mp, times(2)).crearPreferencia(any()); // nuevo link de pago con el total nuevo
+        assertTrue(envio >= 0);
+
+        assertThrows(ResponseStatusException.class, () -> service.editarCantidades(v.getIdVenta(), java.util.List.of(cantidad(0))));
+        assertThrows(ResponseStatusException.class, () -> service.editarCantidades(v.getIdVenta(), java.util.List.of(cantidad(4))));
+    }
+
+    @Test
+    void pedidoAprobadoOConPagoEnCursoNoSeEdita() {
+        VentaProducto v = pedidoMp();
+        v.setMpPaymentId("99");
+        v.setMpEstado("in_process");
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+                () -> service.cancelarPorCliente(v.getIdVenta())).getStatusCode().value());
+        v.setMpEstado("approved");
+        v.setAprobado(true);
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+                () -> service.editarCantidades(v.getIdVenta(), java.util.List.of(cantidad(2)))).getStatusCode().value());
+    }
 }

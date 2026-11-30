@@ -3,6 +3,7 @@ import { ImageOff, Layers, Pencil, Plus, Save, Trash2 } from 'lucide-react'
 import { api, ApiError } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import type { Categoria, Genero, Producto, Variante } from '../../lib/types'
+import { etiquetaGenero } from '../../lib/types'
 import { Can } from '../../components/Can'
 import {
   Alert,
@@ -469,7 +470,7 @@ export function Productos() {
   }
 
   const opcionesCategorias = categorias.map((c) => ({ value: c.id, label: c.nombreCategoria }))
-  const opcionesGeneros = generos.map((g) => ({ value: g.id, label: g.nombreGenero }))
+  const opcionesGeneros = generos.map((g) => ({ value: g.id, label: etiquetaGenero(g) }))
 
   return (
     <div className="admin-stack">
@@ -512,7 +513,7 @@ export function Productos() {
                       <td><Badge>{p.codigoProducto}</Badge></td>
                       <td>{p.nombreProducto}</td>
                       <td>{p.categoria?.nombreCategoria}</td>
-                      <td>{p.genero?.nombreGenero}</td>
+                      <td>{etiquetaGenero(p.genero)}</td>
                       <td className="muted">{p.descripcionProducto}</td>
                       <td>
                         <div className="admin-row-actions">

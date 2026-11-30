@@ -21,3 +21,7 @@ mercadopago.access-token = ${MERCADOPAGO_ACCESS_TOKEN:}
 app.front-url = ${FRONT_URL:http://localhost:5173}
 # URL https pública del API para el webhook; vacía en local (el pago se confirma al volver a la tienda)
 app.api-public-url = ${API_PUBLIC_URL:}
+
+# Admin base que se crea al arrancar si no existe
+app.admin.email = 
+app.admin.password = 

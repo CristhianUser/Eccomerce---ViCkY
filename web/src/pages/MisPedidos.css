@@ -1,0 +1,517 @@
+/* ===== Mis Pedidos: Rediseño compacto (misped-*) ===== */
+
+.misped-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* Grid de tarjetas KPI */
+.misped-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 1024px) {
+  .misped-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .misped-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Toolbar: buscador y botón 'Ver todos' */
+.misped-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.misped-search {
+  flex: 1;
+  min-width: 240px;
+}
+
+.misped-btn-todos {
+  white-space: nowrap;
+}
+
+/* Lista de pedidos */
+.misped-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.misped-item {
+  border-radius: var(--radius-lg, 12px);
+  background-color: var(--bg-subtle);
+  border: 1px solid transparent;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+}
+
+.misped-item:hover {
+  border-color: var(--border);
+}
+
+.misped-item.is-open {
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.misped-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 54px;
+  padding: 0.5rem 0.75rem;
+  gap: 0.75rem;
+}
+
+/* Botón interactivo de la fila que despliega */
+.misped-row-toggle {
+  display: grid;
+  grid-template-columns: 20px 85px 105px 110px 95px auto;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.5rem;
+  background: none;
+  border: none;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+  border-radius: var(--radius-md);
+  transition: background-color 0.12s ease;
+}
+
+.misped-row-toggle:hover {
+  background-color: rgba(0, 0, 0, 0.03);
+}
+
+.misped-row-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Chevron animado */
+.misped-chevron {
+  color: var(--text-muted);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.misped-chevron.is-open {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+
+/* Código del pedido */
+.misped-codigo {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* Fecha corta */
+.misped-fecha {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Número de productos */
+.misped-prods-count {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Total */
+.misped-total {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* Badges de estado */
+.misped-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+/* Acciones en la fila */
+.misped-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+/* Desplegado */
+.misped-expanded {
+  border-top: 1px solid var(--border);
+  padding: 1.15rem 1.25rem 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.5rem;
+  background-color: var(--bg-subtle);
+  border-bottom-left-radius: var(--radius-lg, 12px);
+  border-bottom-right-radius: var(--radius-lg, 12px);
+  animation: ui-fade 0.2s ease-out;
+}
+
+.misped-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.misped-col-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.misped-entrega-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.misped-prods-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.misped-prod-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px dashed var(--border);
+}
+
+.misped-prod-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.misped-prod-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.misped-prod-cant {
+  font-weight: 700;
+  color: var(--accent);
+  flex-shrink: 0;
+  font-size: 0.82rem;
+}
+
+.misped-prod-nombre {
+  font-weight: 600;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.misped-prod-variante {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 0.1rem;
+}
+
+.misped-prod-subtotal {
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+}
+
+.misped-rev-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.misped-rev-motivo {
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.65rem;
+  background-color: var(--surface);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+
+.misped-rev-motivo p {
+  margin-top: 0.2rem;
+  white-space: pre-wrap;
+  color: var(--text);
+}
+
+/* Modal de Edición de Cantidades */
+.misped-edit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+
+.misped-edit-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  transition: all 0.15s ease;
+}
+
+.misped-edit-item-removed {
+  background-color: var(--bg-subtle);
+  border-color: var(--border-strong, #c9c5bf);
+  opacity: 0.75;
+}
+
+.misped-edit-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.misped-edit-item-nombre {
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.misped-edit-item-nombre.line-through {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.misped-edit-item-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.misped-edit-item-precio {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.misped-edit-item-tag-removed {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--danger);
+  background-color: var(--danger-soft);
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-sm);
+  width: fit-content;
+  margin-top: 0.2rem;
+}
+
+.misped-edit-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-shrink: 0;
+}
+
+.misped-qty-selector {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  overflow: hidden;
+}
+
+.misped-qty-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.misped-qty-btn:hover:not(:disabled) {
+  background-color: var(--bg-subtle);
+  color: var(--accent);
+}
+
+.misped-qty-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.misped-qty-val {
+  min-width: 32px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.88rem;
+  padding: 0 0.25rem;
+}
+
+.misped-edit-item-subtotal {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--text);
+  min-width: 80px;
+  text-align: right;
+}
+
+.misped-edit-item-subtotal.line-through {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.misped-edit-empty-warning {
+  margin-bottom: 1rem;
+}
+
+.misped-edit-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1rem;
+  background-color: var(--bg-subtle);
+  border-radius: var(--radius-md);
+  margin-top: 0.5rem;
+}
+
+.misped-edit-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.95rem;
+}
+
+.misped-edit-summary-row strong {
+  font-size: 1.15rem;
+  font-family: var(--font-display, sans-serif);
+  color: var(--text);
+}
+
+.misped-edit-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-top: 0.2rem;
+}
+
+/* Responsividad para móviles (< 768px) */
+@media (max-width: 767px) {
+  .misped-row {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.75rem;
+    gap: 0.75rem;
+  }
+
+  .misped-row-toggle {
+    display: grid;
+    grid-template-columns: 20px auto 1fr;
+    gap: 0.35rem 0.5rem;
+    align-items: center;
+    padding: 0;
+  }
+
+  .misped-chevron {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .misped-codigo {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .misped-badges {
+    grid-column: 3;
+    grid-row: 1;
+    justify-content: flex-end;
+  }
+
+  .misped-prods-count {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+
+  .misped-fecha {
+    grid-column: 3;
+    grid-row: 2;
+    text-align: right;
+  }
+
+  .misped-total {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    font-size: 0.98rem;
+  }
+
+  .misped-actions {
+    justify-content: flex-end;
+    padding-top: 0.5rem;
+    border-top: 1px dashed var(--border);
+  }
+
+  .misped-expanded {
+    grid-template-columns: 1fr;
+    padding: 1rem 0.85rem;
+    gap: 1.15rem;
+  }
+
+  .misped-edit-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .misped-edit-controls {
+    justify-content: space-between;
+    width: 100%;
+  }
+}

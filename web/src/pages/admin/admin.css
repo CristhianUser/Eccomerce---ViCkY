@@ -377,3 +377,22 @@
     transition: none;
   }
 }
+
+/* Colores de acción en menú y botones de pedidos */
+.admin-ped-menu-item-success {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.admin-ped-menu-item-success svg {
+  color: var(--ok);
+}
+
+.admin-ped-menu-item-danger {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.admin-ped-menu-item-danger svg {
+  color: var(--danger);
+}

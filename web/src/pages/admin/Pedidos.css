@@ -1,0 +1,454 @@
+/* ===== Pedidos: Rediseño compacto (admin-ped-*) ===== */
+
+/* Grid de tarjetas KPI */
+.admin-ped-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 1024px) {
+  .admin-ped-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-ped-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Toolbar: buscador y botón 'Ver todos' */
+.admin-ped-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.admin-ped-search {
+  flex: 1;
+  min-width: 260px;
+}
+
+.admin-ped-btn-todos {
+  white-space: nowrap;
+}
+
+/* Lista de pedidos */
+.admin-ped-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.admin-ped-item {
+  border-radius: var(--radius-lg, 12px);
+  background-color: var(--bg-subtle);
+  border: 1px solid transparent;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+}
+
+.admin-ped-item:hover {
+  border-color: var(--border);
+}
+
+.admin-ped-item.is-open {
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-ped-row {
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  padding: 0.5rem 0.5rem 0.5rem 0.5rem;
+  gap: 0.25rem;
+}
+
+/* Botón interactivo de la fila (toda la fila es botón accesible excepto el menú) */
+.admin-ped-row-toggle {
+  display: grid;
+  grid-template-columns: 20px 85px minmax(130px, 1.4fr) 115px 95px 120px 180px;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.5rem;
+  background: none;
+  border: none;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+  border-radius: var(--radius-md);
+  transition: background-color 0.12s ease;
+}
+
+.admin-ped-row-toggle:hover {
+  background-color: rgba(0, 0, 0, 0.03);
+}
+
+.admin-ped-row-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Chevron animado */
+.admin-ped-chevron {
+  color: var(--text-muted);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.admin-ped-chevron.is-open {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+
+/* Código del pedido */
+.admin-ped-codigo {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* Cliente */
+.admin-ped-cliente {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 1.25;
+}
+
+.admin-ped-cliente-nombre {
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-ped-cliente-email {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Fecha corta */
+.admin-ped-fecha {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Total */
+.admin-ped-total {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* Método de pago */
+.admin-ped-metodo {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Badges */
+.admin-ped-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+/* Menú dropdown de acciones */
+.admin-ped-menu-wrap {
+  position: relative;
+  flex-shrink: 0;
+  margin-right: 0.25rem;
+}
+
+.admin-ped-more-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-ped-more-btn:hover,
+.admin-ped-more-btn[aria-expanded="true"] {
+  background-color: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.admin-ped-more-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.admin-ped-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 50;
+  min-width: 170px;
+  background-color: var(--surface, #ffffff);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  animation: ui-fade 0.15s ease-out;
+}
+
+.admin-ped-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.84rem;
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.12s ease, color 0.12s ease;
+  white-space: nowrap;
+}
+
+.admin-ped-menu-item:hover {
+  background-color: var(--bg-subtle);
+}
+
+.admin-ped-menu-item-success {
+  color: var(--ok);
+}
+
+.admin-ped-menu-item-success:hover {
+  background-color: var(--ok-soft);
+  color: var(--ok-hover);
+}
+
+.admin-ped-menu-item-danger {
+  color: var(--danger);
+}
+
+.admin-ped-menu-item-danger:hover {
+  background-color: var(--danger-soft);
+  color: var(--danger-hover);
+}
+
+/* Desplegado */
+.admin-ped-expanded {
+  border-top: 1px solid var(--border);
+  padding: 1.15rem 1.25rem 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.5rem;
+  background-color: var(--bg-subtle);
+  border-bottom-left-radius: var(--radius-lg, 12px);
+  border-bottom-right-radius: var(--radius-lg, 12px);
+  animation: ui-fade 0.2s ease-out;
+}
+
+.admin-ped-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.admin-ped-col-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.admin-ped-entrega-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.admin-ped-prods-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.admin-ped-prod-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px dashed var(--border);
+}
+
+.admin-ped-prod-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.admin-ped-prod-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.admin-ped-prod-cant {
+  font-weight: 700;
+  color: var(--accent);
+  flex-shrink: 0;
+  font-size: 0.82rem;
+}
+
+.admin-ped-prod-nombre {
+  font-weight: 600;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.admin-ped-prod-variante {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 0.1rem;
+}
+
+.admin-ped-prod-subtotal {
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+}
+
+.admin-ped-rev-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.admin-ped-rev-motivo {
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.65rem;
+  background-color: var(--surface);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+
+.admin-ped-rev-motivo p {
+  margin-top: 0.2rem;
+  white-space: pre-wrap;
+  color: var(--text);
+}
+
+/* Móvil (< 768px) */
+@media (max-width: 767px) {
+  .admin-ped-row {
+    position: relative;
+    padding: 0.75rem;
+    align-items: flex-start;
+  }
+
+  .admin-ped-row-toggle {
+    display: grid;
+    grid-template-columns: 20px auto 1fr;
+    gap: 0.35rem 0.5rem;
+    align-items: center;
+    padding: 0;
+    padding-right: 2.25rem; /* espacio para el botón ⋯ */
+  }
+
+  .admin-ped-chevron {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .admin-ped-codigo {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .admin-ped-badges {
+    grid-column: 3;
+    grid-row: 1;
+    justify-content: flex-start;
+  }
+
+  .admin-ped-cliente {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 0.15rem;
+  }
+
+  .admin-ped-total {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    font-size: 0.95rem;
+  }
+
+  .admin-ped-fecha {
+    grid-column: 3;
+    grid-row: 3;
+    text-align: right;
+  }
+
+  .admin-ped-metodo {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    font-size: 0.78rem;
+  }
+
+  .admin-ped-menu-wrap {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.65rem;
+    margin-right: 0;
+  }
+
+  .admin-ped-expanded {
+    grid-template-columns: 1fr;
+    padding: 1rem 0.85rem;
+    gap: 1.15rem;
+  }
+}
+

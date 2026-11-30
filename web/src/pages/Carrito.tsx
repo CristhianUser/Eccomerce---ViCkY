@@ -18,6 +18,7 @@ import { api, ApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useCart } from '../lib/cart'
 import type { CotizacionEnvio, Direccion, MedioPago, MetodoPago, Venta } from '../lib/types'
+import './Carrito.css'
 
 export function Carrito() {
   const { items, quitar, cambiarCantidad, vaciar, total } = useCart()
@@ -496,147 +497,145 @@ export function Carrito() {
         </Alert>
       )}
 
-      <div className="cart-layout">
-        {/* 3) Lista de productos */}
-        <Card padded={false} className="cart-items-card">
+      <div className="cart-grid">
+        {/* Columna Izquierda: Resumen del pedido (ítems compactos + totales) */}
+        <Card padded={false} className="cart-left-card">
+          <div className="cart-card-header">
+            <h2 className="cart-card-title">Resumen del pedido</h2>
+            <span className="cart-card-count muted">
+              {totalPrendas} {totalPrendas === 1 ? 'producto' : 'productos'}
+            </span>
+          </div>
+
           <div className="cart-items-list">
             {items.map(({ variante, cantidad }) => {
               const foto = variante.foto1
               return (
-                <div key={variante.codigoVariante} className="cart-item-row">
+                <div key={variante.codigoVariante} className="cart-compact-item">
                   {foto ? (
                     <img
                       src={foto}
                       alt={variante.tipoProducto?.nombreProducto}
-                      className="cart-item-img"
+                      className="cart-compact-img"
                     />
                   ) : (
-                    <div className="cart-item-img cart-item-placeholder">
+                    <div className="cart-compact-img cart-compact-placeholder">
                       <span>Prenda</span>
                     </div>
                   )}
 
-                  <div className="cart-item-main">
-                    <h3 className="cart-item-name">
+                  <div className="cart-compact-info">
+                    <h3 className="cart-compact-name">
                       {variante.tipoProducto?.nombreProducto}
                     </h3>
-
-                    <div className="cart-item-chips">
-                      <Badge tone="neutral">Talla: {variante.talla}</Badge>
-                      <Badge tone="neutral">Color: {variante.color}</Badge>
-                    </div>
-
-                    <p className="cart-item-unit-price muted">
-                      Precio unitario: <strong>S/ {variante.precio.toFixed(2)}</strong>
+                    <p className="cart-compact-meta muted">
+                      Talla: {variante.talla} · Color: {variante.color} · S/ {variante.precio.toFixed(2)} c/u
                     </p>
 
-                    <div className="cart-item-controls">
-                      <div className="cart-qty-group">
-                        <button
-                          type="button"
-                          className="cart-qty-btn"
-                          aria-label="Disminuir cantidad"
-                          onClick={() => cambiarCantidad(variante.codigoVariante, cantidad - 1)}
-                        >
-                          <Minus size={14} />
-                        </button>
-                        <span className="cart-qty-val">{cantidad}</span>
-                        <button
-                          type="button"
-                          className="cart-qty-btn"
-                          aria-label="Aumentar cantidad"
-                          disabled={cantidad >= variante.stock}
-                          onClick={() => cambiarCantidad(variante.codigoVariante, cantidad + 1)}
-                        >
-                          <Plus size={14} />
-                        </button>
-                      </div>
-
+                    <div className="cart-compact-qty-group">
                       <button
                         type="button"
-                        className="cart-remove-icon-btn"
-                        aria-label={`Quitar ${variante.tipoProducto?.nombreProducto ?? 'producto'} de la bolsa`}
-                        onClick={() => quitar(variante.codigoVariante)}
-                        title="Quitar"
+                        className="cart-compact-qty-btn"
+                        aria-label="Disminuir cantidad"
+                        onClick={() => cambiarCantidad(variante.codigoVariante, cantidad - 1)}
                       >
-                        <Trash2 size={18} />
+                        <Minus size={13} />
+                      </button>
+                      <span className="cart-compact-qty-val">{cantidad}</span>
+                      <button
+                        type="button"
+                        className="cart-compact-qty-btn"
+                        aria-label="Aumentar cantidad"
+                        disabled={cantidad >= variante.stock}
+                        onClick={() => cambiarCantidad(variante.codigoVariante, cantidad + 1)}
+                      >
+                        <Plus size={13} />
                       </button>
                     </div>
 
                     {cantidad >= variante.stock && (
                       <p className="cart-stock-warning">
-                        Alcanzaste el límite de stock disponible ({variante.stock})
+                        Límite de stock alcanzado ({variante.stock})
                       </p>
                     )}
                   </div>
 
-                  <div className="cart-item-subtotal-col">
-                    <span className="cart-subtotal-tag muted">Subtotal</span>
-                    <span className="price cart-subtotal-amount">
+                  <div className="cart-compact-right">
+                    <span className="price cart-compact-subtotal">
                       S/ {(variante.precio * cantidad).toFixed(2)}
                     </span>
+                    <button
+                      type="button"
+                      className="cart-compact-del-btn"
+                      aria-label={`Quitar ${variante.tipoProducto?.nombreProducto ?? 'producto'} de la bolsa`}
+                      onClick={() => quitar(variante.codigoVariante)}
+                      title="Quitar"
+                    >
+                      <Trash2 size={16} />
+                    </button>
                   </div>
                 </div>
               )
             })}
           </div>
 
-          <div className="cart-items-footer">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setConfirmarVaciar(true)}
-            >
-              Vaciar carrito
-            </Button>
+          <div className="cart-financial-summary">
+            <div className="cart-summary-line">
+              <span className="muted">Subtotal ({totalPrendas} {totalPrendas === 1 ? 'prenda' : 'prendas'})</span>
+              <strong>S/ {total.toFixed(2)}</strong>
+            </div>
+            <div className="cart-summary-line">
+              <span className="muted">Envío</span>
+              <strong>
+                {cotizacion
+                  ? cotizacion.costoEnvio === 0
+                    ? 'Gratis'
+                    : `S/ ${cotizacion.costoEnvio.toFixed(2)}`
+                  : errorEnvio
+                  ? 'No disponible'
+                  : 'Por calcular'}
+              </strong>
+            </div>
+
+            {cotizacion && (
+              <div className="cart-delivery-info-note">
+                Sale de <em>{cotizacion.sede.nombre}</em> · {cotizacion.distanciaKm} km · Llega en {cotizacion.minutosMin}–{cotizacion.minutosMax} min
+              </div>
+            )}
+
+            <div className="cart-free-shipping-tag">
+              {total < 199
+                ? `Te faltan S/ ${(199 - total).toFixed(2)} para envío gratis`
+                : '¡Envío gratis aplicado!'}
+            </div>
+
+            <div className="cart-summary-line cart-total-row">
+              <span className="cart-total-label">Total</span>
+              <span className="price cart-total-val">S/ {totalConEnvio.toFixed(2)}</span>
+            </div>
+
+            <div className="cart-vaciar-row">
+              <button
+                type="button"
+                className="cart-vaciar-link"
+                onClick={() => setConfirmarVaciar(true)}
+              >
+                Vaciar carrito
+              </button>
+            </div>
           </div>
         </Card>
 
-        {/* 4) Resumen a la derecha (sticky en desktop) */}
-        <div className="cart-summary-wrapper">
-          <Card title="Resumen" className="cart-summary-card">
-            <div className="cart-summary-lines">
-              <div className="cart-summary-line">
-                <span className="muted">Cantidad de prendas</span>
-                <strong>{totalPrendas}</strong>
-              </div>
-              <div className="cart-summary-line">
-                <span className="muted">Subtotal</span>
-                <strong>S/ {total.toFixed(2)}</strong>
-              </div>
-              <div className="cart-summary-line">
-                <span className="muted">Envío</span>
-                <strong>
-                  {cotizacion
-                    ? cotizacion.costoEnvio === 0
-                      ? 'Gratis'
-                      : `S/ ${cotizacion.costoEnvio.toFixed(2)}`
-                    : errorEnvio
-                    ? 'No disponible'
-                    : 'Por calcular'}
-                </strong>
-              </div>
-              {cotizacion && (
-                <div className="cart-delivery-info-note">
-                  Sale de <em>{cotizacion.sede.nombre}</em> · {cotizacion.distanciaKm} km · Llega en {cotizacion.minutosMin}–{cotizacion.minutosMax} min
-                </div>
-              )}
-              <div className="cart-summary-shipping">
-                <span className="cart-free-shipping-tag">
-                  {total < 199
-                    ? `Te faltan S/ ${(199 - total).toFixed(2)} para envío gratis`
-                    : 'Envío gratis desde S/ 199'}
-                </span>
-              </div>
-              <div className="cart-summary-line cart-total-row">
-                <span className="cart-total-label">Total</span>
-                <span className="price cart-total-val">S/ {totalConEnvio.toFixed(2)}</span>
-              </div>
-            </div>
+        {/* Columna Derecha: Datos de pago (Entrega + Método de pago + Botón) */}
+        <Card padded={false} className="cart-right-card">
+          <div className="cart-card-header">
+            <h2 className="cart-card-title">Datos de pago</h2>
+          </div>
 
-            {/* 5) Bloque 'Entrega' en el resumen, antes del pago */}
-            <div className="cart-delivery-section">
-              <h3 className="cart-section-subtitle">Entrega</h3>
+          <div className="cart-right-content">
+            {/* 1. Entrega */}
+            <div className="cart-section-block">
+              <h3 className="cart-section-title">Entrega</h3>
 
               {errorEnvio && (
                 <div className="mb-3">
@@ -646,14 +645,10 @@ export function Carrito() {
 
               {!me ? (
                 <div className="cart-auth-box">
-                  <p className="muted mb-4">
+                  <p className="muted mb-3">
                     Para registrar tu dirección y confirmar tu pedido, inicia sesión con tu cuenta.
                   </p>
-                  <Button
-                    variant="primary"
-                    block
-                    onClick={() => navigate('/login')}
-                  >
+                  <Button variant="primary" block onClick={() => navigate('/login')}>
                     Iniciar sesión para comprar
                   </Button>
                   <div className="mt-2 text-center">
@@ -666,7 +661,7 @@ export function Carrito() {
                 <>
                   {direcciones.length > 0 ? (
                     <div
-                      className="payment-cards-list"
+                      className="cart-addresses-list"
                       role="radiogroup"
                       aria-label="Selecciona una dirección de entrega"
                     >
@@ -678,9 +673,7 @@ export function Carrito() {
                             role="radio"
                             aria-checked={checked}
                             tabIndex={0}
-                            className={`payment-radio-card ${
-                              checked ? 'payment-radio-card-selected' : ''
-                            }`}
+                            className={`cart-address-card ${checked ? 'is-selected' : ''}`}
                             onClick={() => setDireccionSeleccionada(d.id)}
                             onKeyDown={(e) => {
                               if (e.key === ' ' || e.key === 'Enter') {
@@ -689,29 +682,21 @@ export function Carrito() {
                               }
                             }}
                           >
-                            <div className="payment-radio-indicator">
-                              <span
-                                className={`payment-radio-circle ${
-                                  checked ? 'payment-radio-circle-checked' : ''
-                                }`}
-                              />
+                            <div className="cart-address-indicator">
+                              <span className={`cart-radio-dot ${checked ? 'is-checked' : ''}`} />
                             </div>
-                            <div className="payment-card-body">
-                              <strong className="payment-medio-title">
-                                {d.etiqueta}
-                              </strong>
-                              <span className="payment-medio-data muted">
+                            <div className="cart-address-body">
+                              <strong className="cart-address-title">{d.etiqueta}</strong>
+                              <span className="cart-address-desc muted">
                                 {d.direccion}{d.distrito ? `, ${d.distrito}` : ''}
                               </span>
                               {d.referencia && (
-                                <span className="payment-medio-data muted" style={{ fontSize: '0.75rem' }}>
-                                  Ref: {d.referencia}
-                                </span>
+                                <span className="cart-address-ref muted">Ref: {d.referencia}</span>
                               )}
                             </div>
                             <button
                               type="button"
-                              className="payment-delete-btn"
+                              className="cart-address-del-btn"
                               aria-label={`Eliminar dirección ${d.etiqueta}`}
                               onClick={(e) => {
                                 e.stopPropagation()
@@ -719,7 +704,7 @@ export function Carrito() {
                               }}
                               title="Eliminar dirección"
                             >
-                              <Trash2 size={16} />
+                              <Trash2 size={15} />
                             </button>
                           </div>
                         )
@@ -729,7 +714,6 @@ export function Carrito() {
                     <p className="muted my-2">No tienes direcciones registradas.</p>
                   )}
 
-                  {/* Formulario para agregar nueva dirección inline */}
                   {!mostrarFormDireccion ? (
                     <Button
                       variant="ghost"
@@ -743,9 +727,7 @@ export function Carrito() {
                   ) : (
                     <div className="cart-inline-form-box mt-3">
                       <div className="cart-inline-form-header">
-                        <span className="cart-inline-form-title">
-                          Nueva dirección de entrega
-                        </span>
+                        <span className="cart-inline-form-title">Nueva dirección de entrega</span>
                         <button
                           type="button"
                           className="cart-inline-close-btn"
@@ -803,7 +785,7 @@ export function Carrito() {
                                 setNuevaLat(la)
                                 setNuevaLng(lo)
                               }}
-                              alto={220}
+                              alto={200}
                             />
                           </div>
                           {nuevaLat != null && nuevaLng != null ? (
@@ -846,46 +828,45 @@ export function Carrito() {
               )}
             </div>
 
-            {/* 6) Método de pago como tarjetas seleccionables tipo radio */}
-            <div className="cart-payment-section">
-              <h3 className="cart-section-subtitle">Método de pago</h3>
-
-              <Alert type="warning">
-                Demo: usa tarjetas de prueba (Mastercard 5031 7557 3453 0604 o Visa 4009 1753 3280 6176, CVV 123, 11/30, titular APRO). No se cobra dinero real.
-              </Alert>
+            {/* 2. Método de pago */}
+            <div className="cart-section-block">
+              <h3 className="cart-section-title">Método de pago</h3>
 
               {!me ? (
-                <div className="cart-auth-box">
-                  <p className="muted mb-4">
-                    Para registrar y confirmar tu pedido, inicia sesión con tu cuenta.
-                  </p>
-                  <Button
-                    variant="primary"
-                    block
-                    onClick={() => navigate('/login')}
-                  >
-                    Iniciar sesión para comprar
-                  </Button>
-                  <div className="mt-2 text-center">
-                    <Link to="/registro" className="muted cart-auth-link">
-                      ¿No tienes cuenta? Regístrate
-                    </Link>
+                <>
+                  <Alert type="warning" className="cart-demo-alert">
+                    <div className="cart-demo-alert-body">
+                      <strong>Modo demo — Tarjetas de prueba (no se cobra dinero real):</strong>
+                      <span>
+                        Mastercard <code>5031 7557 3453 0604</code> · Visa <code>4009 1753 3280 6176</code>
+                      </span>
+                      <span>
+                        Exp. <code>11/30</code> · CVV <code>123</code> · Titular <code>APRO</code>
+                      </span>
+                    </div>
+                  </Alert>
+                  <div className="cart-auth-box">
+                    <p className="muted mb-3">
+                      Para registrar y confirmar tu pedido, inicia sesión con tu cuenta.
+                    </p>
+                    <Button variant="primary" block onClick={() => navigate('/login')}>
+                      Iniciar sesión para comprar
+                    </Button>
                   </div>
-                </div>
+                </>
               ) : (
                 <>
                   <div
-                    className="payment-cards-list"
+                    className="cart-payment-grid"
                     role="radiogroup"
                     aria-label="Selecciona un método de pago"
                   >
+                    {/* Tarjeta crédito/débito */}
                     <div
                       role="radio"
                       aria-checked={modoPago === 'tarjeta'}
                       tabIndex={0}
-                      className={`payment-radio-card ${
-                        modoPago === 'tarjeta' ? 'payment-radio-card-selected' : ''
-                      }`}
+                      className={`cart-payment-card ${modoPago === 'tarjeta' ? 'is-selected' : ''}`}
                       onClick={() => setModoPago('tarjeta')}
                       onKeyDown={(e) => {
                         if (e.key === ' ' || e.key === 'Enter') {
@@ -894,30 +875,17 @@ export function Carrito() {
                         }
                       }}
                     >
-                      <div className="payment-radio-indicator">
-                        <span
-                          className={`payment-radio-circle ${
-                            modoPago === 'tarjeta' ? 'payment-radio-circle-checked' : ''
-                          }`}
-                        />
-                      </div>
-                      <div className="payment-card-body">
-                        <strong className="payment-medio-title">
-                          Tarjeta de crédito o débito
-                        </strong>
-                        <span className="payment-medio-data muted">
-                          Pagas aquí mismo, procesado por Mercado Pago
-                        </span>
-                      </div>
+                      <div className="cart-payment-card-radio" />
+                      <span className="cart-payment-card-title">Tarjeta</span>
+                      <span className="cart-payment-card-sub">Crédito o débito</span>
                     </div>
 
+                    {/* Mercado Pago */}
                     <div
                       role="radio"
                       aria-checked={modoPago === 'mp'}
                       tabIndex={0}
-                      className={`payment-radio-card ${
-                        modoPago === 'mp' ? 'payment-radio-card-selected' : ''
-                      }`}
+                      className={`cart-payment-card ${modoPago === 'mp' ? 'is-selected' : ''}`}
                       onClick={() => setModoPago('mp')}
                       onKeyDown={(e) => {
                         if (e.key === ' ' || e.key === 'Enter') {
@@ -926,23 +894,12 @@ export function Carrito() {
                         }
                       }}
                     >
-                      <div className="payment-radio-indicator">
-                        <span
-                          className={`payment-radio-circle ${
-                            modoPago === 'mp' ? 'payment-radio-circle-checked' : ''
-                          }`}
-                        />
-                      </div>
-                      <div className="payment-card-body">
-                        <strong className="payment-medio-title">
-                          Otros medios (Mercado Pago)
-                        </strong>
-                        <span className="payment-medio-data muted">
-                          Yape, saldo de Mercado Pago, etc.
-                        </span>
-                      </div>
+                      <div className="cart-payment-card-radio" />
+                      <span className="cart-payment-card-title">Mercado Pago</span>
+                      <span className="cart-payment-card-sub">Yape, saldo MP</span>
                     </div>
 
+                    {/* Métodos guardados del usuario */}
                     {metodosUsuario.map((m) => {
                       const checked = modoPago === 'guardado' && metodoSeleccionado === m.id
                       return (
@@ -951,9 +908,7 @@ export function Carrito() {
                           role="radio"
                           aria-checked={checked}
                           tabIndex={0}
-                          className={`payment-radio-card ${
-                            checked ? 'payment-radio-card-selected' : ''
-                          }`}
+                          className={`cart-payment-card ${checked ? 'is-selected' : ''}`}
                           onClick={() => {
                             setModoPago('guardado')
                             setMetodoSeleccionado(m.id)
@@ -966,25 +921,13 @@ export function Carrito() {
                             }
                           }}
                         >
-                          <div className="payment-radio-indicator">
-                            <span
-                              className={`payment-radio-circle ${
-                                checked ? 'payment-radio-circle-checked' : ''
-                              }`}
-                            />
-                          </div>
-                          <div className="payment-card-body">
-                            <strong className="payment-medio-title">
-                              {m.medioPago?.nombreMedio}
-                            </strong>
-                            <span className="payment-medio-data muted">
-                              {m.datosPago}
-                            </span>
-                          </div>
+                          <div className="cart-payment-card-radio" />
+                          <span className="cart-payment-card-title">{m.medioPago?.nombreMedio}</span>
+                          <span className="cart-payment-card-sub">{m.datosPago}</span>
                           <Can permiso="METODO_PAGO_GESTIONAR">
                             <button
                               type="button"
-                              className="payment-delete-btn"
+                              className="cart-payment-card-del"
                               aria-label={`Eliminar método ${m.medioPago?.nombreMedio}`}
                               onClick={(e) => {
                                 e.stopPropagation()
@@ -992,65 +935,34 @@ export function Carrito() {
                               }}
                               title="Eliminar método"
                             >
-                              <Trash2 size={16} />
+                              <Trash2 size={13} />
                             </button>
                           </Can>
                         </div>
                       )
                     })}
+
+                    {/* Tarjeta punteada + Agregar método */}
+                    {!mostrarFormMetodo && (
+                      <Can permiso="METODO_PAGO_GESTIONAR">
+                        <button
+                          type="button"
+                          className="cart-payment-card cart-payment-card-add"
+                          onClick={() => setMostrarFormMetodo(true)}
+                        >
+                          <Plus size={16} />
+                          <span>+ Agregar método</span>
+                        </button>
+                      </Can>
+                    )}
                   </div>
 
-                  {modoPago === 'tarjeta' && (
-                    <div className="cart-card-brick-wrapper mt-3">
-                      {puedeCotizarOConfirmar ? (
-                        <Can
-                          permiso="PEDIDO_CREAR"
-                          fallback={
-                            <p className="muted mt-4 text-center">
-                              Tu cuenta no cuenta con permiso para crear pedidos.
-                            </p>
-                          }
-                        >
-                          <MpCardBrick
-                            amount={totalConEnvio}
-                            email={me?.email}
-                            onSubmit={pagarConTarjeta}
-                          />
-                        </Can>
-                      ) : (
-                        <>
-                          {!direccionSeleccionada || direcciones.length === 0 ? (
-                            <p className="cart-disabled-text">
-                              Agrega o elige una dirección de entrega
-                            </p>
-                          ) : errorEnvio ? (
-                            <p className="cart-disabled-text">
-                              Tu dirección está fuera de cobertura
-                            </p>
-                          ) : null}
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Formulario para agregar nuevo método desplegado dentro de la tarjeta de resumen */}
+                  {/* Formulario nuevo método inline */}
                   <Can permiso="METODO_PAGO_GESTIONAR">
-                    {!mostrarFormMetodo ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        block
-                        className="mt-3"
-                        onClick={() => setMostrarFormMetodo(true)}
-                      >
-                        + Agregar nuevo método de pago
-                      </Button>
-                    ) : (
+                    {mostrarFormMetodo && (
                       <div className="cart-inline-form-box mt-3">
                         <div className="cart-inline-form-header">
-                          <span className="cart-inline-form-title">
-                            Nuevo método de pago
-                          </span>
+                          <span className="cart-inline-form-title">Nuevo método de pago</span>
                           <button
                             type="button"
                             className="cart-inline-close-btn"
@@ -1139,11 +1051,58 @@ export function Carrito() {
                       </div>
                     )}
                   </Can>
+
+                  {/* Aviso de tarjetas de prueba siempre visible encima del formulario de tarjeta */}
+                  <Alert type="warning" className="cart-demo-alert">
+                    <div className="cart-demo-alert-body">
+                      <strong>Modo demo — Tarjetas de prueba (no se cobra dinero real):</strong>
+                      <span>
+                        Mastercard <code>5031 7557 3453 0604</code> · Visa <code>4009 1753 3280 6176</code>
+                      </span>
+                      <span>
+                        Exp. <code>11/30</code> · CVV <code>123</code> · Titular <code>APRO</code>
+                      </span>
+                    </div>
+                  </Alert>
+
+                  {/* Brick de tarjeta si modoPago === 'tarjeta' */}
+                  {modoPago === 'tarjeta' && (
+                    <div className="cart-card-brick-wrapper">
+                      {puedeCotizarOConfirmar ? (
+                        <Can
+                          permiso="PEDIDO_CREAR"
+                          fallback={
+                            <p className="muted mt-4 text-center">
+                              Tu cuenta no cuenta con permiso para crear pedidos.
+                            </p>
+                          }
+                        >
+                          <MpCardBrick
+                            amount={totalConEnvio}
+                            email={me?.email}
+                            onSubmit={pagarConTarjeta}
+                          />
+                        </Can>
+                      ) : (
+                        <>
+                          {!direccionSeleccionada || direcciones.length === 0 ? (
+                            <p className="cart-disabled-text">
+                              Agrega o elige una dirección de entrega
+                            </p>
+                          ) : errorEnvio ? (
+                            <p className="cart-disabled-text">
+                              Tu dirección está fuera de cobertura
+                            </p>
+                          ) : null}
+                        </>
+                      )}
+                    </div>
+                  )}
                 </>
               )}
             </div>
 
-            {/* 7) Botón 'Confirmar pedido' grande y motivo exacto si está deshabilitado */}
+            {/* 3. Botón de confirmar si no es tarjeta */}
             {modoPago !== 'tarjeta' && (
               <div className="cart-confirm-section">
                 {!me ? (
@@ -1156,9 +1115,7 @@ export function Carrito() {
                     >
                       Confirmar pedido
                     </Button>
-                    <p className="cart-disabled-text">
-                      Inicia sesión para comprar
-                    </p>
+                    <p className="cart-disabled-text">Inicia sesión para comprar</p>
                   </>
                 ) : (
                   <Can
@@ -1204,8 +1161,8 @@ export function Carrito() {
                 )}
               </div>
             )}
-          </Card>
-        </div>
+          </div>
+        </Card>
       </div>
 
       {/* ConfirmModal para vaciar carrito */}

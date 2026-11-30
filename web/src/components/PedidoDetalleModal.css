@@ -1,0 +1,257 @@
+.pdm-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.pdm-status-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: -0.35rem;
+}
+
+.pdm-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.85rem;
+}
+
+.pdm-card {
+  background-color: var(--bg-subtle);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.pdm-card-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.1rem;
+}
+
+.pdm-card-primary {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.pdm-card-line {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.pdm-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-top: 0.15rem;
+}
+
+.pdm-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.pdm-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.pdm-section-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.pdm-items-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: var(--surface);
+}
+
+.pdm-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.pdm-item-row:last-child {
+  border-bottom: none;
+}
+
+.pdm-item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.pdm-item-name {
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.pdm-item-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.pdm-item-right {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-shrink: 0;
+}
+
+.pdm-item-qty {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.pdm-item-subtotal {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--text);
+  white-space: nowrap;
+  min-width: 82px;
+  text-align: right;
+}
+
+.pdm-summary-wrap {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.pdm-summary {
+  width: 100%;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  background-color: var(--bg-subtle);
+  border-radius: 12px;
+  padding: 0.95rem 1.15rem;
+}
+
+.pdm-summary-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.pdm-summary-line strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.pdm-summary-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.55rem;
+  margin-top: 0.2rem;
+  border-top: 1px solid var(--border);
+}
+
+.pdm-summary-total-label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.pdm-summary-total-value {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  line-height: 1.1;
+  color: var(--text);
+  letter-spacing: 0.01em;
+}
+
+.pdm-alert {
+  margin-bottom: 0;
+}
+
+.pdm-alert-neutral {
+  background-color: var(--bg-subtle);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.pdm-alert-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.pdm-alert-title {
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.pdm-alert-motivo {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+
+.pdm-alert-meta {
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+
+@media (max-width: 767px) {
+  .pdm-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pdm-item-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .pdm-item-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .pdm-summary {
+    max-width: none;
+  }
+}

@@ -41,7 +41,12 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public Usuario signupUser(SignupRequest signupRequest) {
-        Usuario usuario = getEntity(signupRequest);
+        // El cliente escribe sus datos, sin DNI; DNI + RENIEC solo para registrar admins
+        String nombres = limpio(signupRequest.getNombres()), apPat = limpio(signupRequest.getApellidoPaterno()),
+                apMat = limpio(signupRequest.getApellidoMaterno());
+        if (nombres.isEmpty() || apPat.isEmpty() || apMat.isEmpty())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Completa nombres y apellidos");
+        Usuario usuario = construir(signupRequest, nombres, apPat, apMat, null);
         Rol rol_user = getRoles(Role.USER);
         Set<Rol> roles = new HashSet<>();
         roles.add(rol_user);
@@ -121,13 +126,19 @@ public class AuthServiceImpl implements AuthService {
     };
 
     public Usuario getEntity(SignupRequest signupRequest){
-        ReniecResponse reniecResponse = getUserByDni(signupRequest.getNumDoc());
+        ReniecResponse r = getUserByDni(signupRequest.getNumDoc());
+        return construir(signupRequest, r.getFirst_name(), r.getFirst_last_name(), r.getSecond_last_name(), r.getDocument_number());
+    }
+
+    private static String limpio(String s) { return s == null ? "" : s.trim(); }
+
+    private Usuario construir(SignupRequest signupRequest, String nombres, String apPat, String apMat, String dni){
         return Usuario.builder()
-                .nombreCompleto(reniecResponse.getFull_name())
-                .nombres(reniecResponse.getFirst_name())
-                .apellidoPaterno(reniecResponse.getFirst_last_name())
-                .apellidoMaterno(reniecResponse.getSecond_last_name())
-                .documento(reniecResponse.getDocument_number())
+                .nombreCompleto(apPat + " " + apMat + " " + nombres) // mismo orden que full_name de RENIEC
+                .nombres(nombres)
+                .apellidoPaterno(apPat)
+                .apellidoMaterno(apMat)
+                .documento(dni)
                 .email(signupRequest.getEmail())
                 .password(passwordEncoder.encode(signupRequest.getPassword()))
                 .isAccountNonExpired(MapString.STATUS_ACTIVE)

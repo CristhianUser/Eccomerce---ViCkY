@@ -28,6 +28,7 @@ public class VentaProducto {
     @com.fasterxml.jackson.annotation.JsonIgnore
     private Usuario usuario;
     private Boolean aprobado; // null = pendiente de revisión
+    private Boolean cancelado; // true = el cliente lo canceló (aprobado queda en false)
     @Column(length = 500)
     private String motivoRechazo;
     private Date fechaRevision;
