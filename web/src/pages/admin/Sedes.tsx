@@ -167,7 +167,7 @@ export function Sedes() {
           <EmptyState title="Aún no hay sedes: sin sedes activas no se pueden hacer pedidos" />
         ) : (
           <div className="table-responsive">
-            <table className="table">
+            <table className="table table-stack">
               <thead>
                 <tr>
                   <th>Nombre</th>
@@ -180,19 +180,19 @@ export function Sedes() {
               <tbody>
                 {sedes.map((sede) => (
                   <tr key={sede.id}>
-                    <td>
+                    <td data-label="Nombre">
                       <strong>{sede.nombre}</strong>
                     </td>
-                    <td>{sede.direccion}</td>
-                    <td className="sede-coords">
+                    <td data-label="Dirección">{sede.direccion}</td>
+                    <td data-label="Coordenadas" className="sede-coords">
                       {sede.latitud.toFixed(4)}, {sede.longitud.toFixed(4)}
                     </td>
-                    <td>
+                    <td data-label="Estado">
                       <Badge tone={sede.activa ? 'ok' : 'neutral'}>
                         {sede.activa ? 'Activa' : 'Inactiva'}
                       </Badge>
                     </td>
-                    <td className="text-right">
+                    <td data-label="Acciones" className="text-right">
                       <Can permiso="SEDE_GESTIONAR">
                         <div className="admin-row-actions admin-row-actions-end">
                           <IconButton label="Editar sede" variant="edit" onClick={() => abrirEditarSede(sede)}>

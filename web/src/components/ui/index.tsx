@@ -1,5 +1,6 @@
 // Kit global de UI. Las páginas usan SOLO estos componentes (nada de style={{}} ni clases sueltas de input/btn/card).
-import { useEffect, useId } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Check, ChevronDown } from 'lucide-react'
 import type {
   ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes,
 } from 'react'
@@ -215,15 +216,11 @@ export function EmptyState({ title, description, action }: { title: string; desc
 
 // vertical: menú lateral (p. ej. módulos de Admin)
 export function Tabs<T extends string>({ tabs, value, onChange, vertical = false }: { tabs: { value: T; label: string }[]; value: T; onChange: (v: T) => void; vertical?: boolean }) {
-  // Con más de 3 pestañas, en celular se muestra un desplegable en vez de la fila (CSS: .tabs-select)
+  // Con más de 3 pestañas, en celular se muestra un menú desplegable en vez de la fila (CSS: .tabs-menu)
   const muchas = tabs.length > 3
   return (
     <>
-      {muchas && (
-        <select className="input tabs-select" aria-label="Sección" value={value} onChange={(e) => onChange(e.target.value as T)}>
-          {tabs.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-        </select>
-      )}
+      {muchas && <TabsMenu tabs={tabs} value={value} onChange={onChange} />}
       <div className={cx('tabs', vertical && 'tabs-vertical', muchas && 'tabs-many')} role="tablist" aria-orientation={vertical ? 'vertical' : 'horizontal'}>
         {tabs.map((t) => (
           <button key={t.value} type="button" role="tab" aria-selected={t.value === value}
@@ -233,6 +230,41 @@ export function Tabs<T extends string>({ tabs, value, onChange, vertical = false
         ))}
       </div>
     </>
+  )
+}
+
+// Menú propio (el <select> nativo no se puede estilizar al abrirse)
+function TabsMenu<T extends string>({ tabs, value, onChange }: { tabs: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  const [abierto, setAbierto] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!abierto) return
+    const fuera = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setAbierto(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(false) }
+    document.addEventListener('mousedown', fuera)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('mousedown', fuera); document.removeEventListener('keydown', esc) }
+  }, [abierto])
+  const actual = tabs.find((t) => t.value === value)?.label ?? ''
+  return (
+    <div className="tabs-menu" ref={ref}>
+      <button type="button" className={cx('tabs-menu-btn', abierto && 'tabs-menu-btn-open')} aria-haspopup="listbox" aria-expanded={abierto} onClick={() => setAbierto((v) => !v)}>
+        <span>{actual}</span>
+        <ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" className="tabs-menu-chevron" />
+      </button>
+      {abierto && (
+        <ul className="tabs-menu-list" role="listbox">
+          {tabs.map((t) => (
+            <li key={t.value} role="option" aria-selected={t.value === value}>
+              <button type="button" className={cx('tabs-menu-item', t.value === value && 'tabs-menu-item-active')} onClick={() => { onChange(t.value); setAbierto(false) }}>
+                <span>{t.label}</span>
+                {t.value === value && <Check size={16} strokeWidth={2} aria-hidden="true" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 

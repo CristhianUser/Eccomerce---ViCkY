@@ -1676,9 +1676,54 @@ input[type="checkbox"], input[type="radio"] {
   .announcement-bar { font-size: 0.65rem; letter-spacing: 0.06em; padding: 0.4rem 0.75rem; }
 }
 /* Celular: filas de navegación largas pasan a desplegable; los pasos del carrito bajan de línea */
-.tabs-select { display: none; }
+.tabs-menu { display: none; position: relative; }
+.tabs-menu-btn {
+  width: 100%; height: 48px; padding: 0 1rem; display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-md);
+  font: 700 0.8rem var(--font-sans); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
+  box-shadow: var(--shadow-sm); transition: border-color 0.15s ease;
+}
+.tabs-menu-btn:focus-visible, .tabs-menu-btn-open { border-color: var(--accent); outline: none; }
+.tabs-menu-chevron { transition: transform 0.2s ease; color: var(--accent); }
+.tabs-menu-btn-open .tabs-menu-chevron { transform: rotate(180deg); }
+.tabs-menu-list {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 40; list-style: none; margin: 0; padding: 0.35rem;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg, 0 12px 32px rgba(0,0,0,.14));
+  animation: ui-fade 0.15s ease-out;
+}
+.tabs-menu-item {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0.85rem;
+  background: none; border: 0; border-radius: var(--radius-sm); color: var(--text-muted); cursor: pointer;
+  font: 600 0.8rem var(--font-sans); letter-spacing: 0.1em; text-transform: uppercase; text-align: left;
+}
+.tabs-menu-item:hover, .tabs-menu-item:focus-visible { background: var(--bg-subtle); color: var(--text); outline: none; }
+.tabs-menu-item-active { color: var(--accent); }
 @media (max-width: 640px) {
-  .tabs-select { display: block; width: 100%; }
+  .tabs-menu { display: block; }
   .tabs.tabs-many { display: none; }
   .cart-steps { flex-wrap: wrap; row-gap: 0.4rem; overflow-x: visible; }
+}
+
+/* Celular: tablas .table-stack pasan a tarjetas verticales (cada celda con su data-label) */
+@media (max-width: 640px) {
+  .table.table-stack thead { display: none; }
+  .table.table-stack, .table.table-stack tbody, .table.table-stack tr { display: block; width: 100%; }
+  .table.table-stack tr {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+    padding: 0.35rem 0.9rem; margin-bottom: 0.75rem; box-shadow: var(--shadow-sm);
+  }
+  .table.table-stack td {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0.6rem 0; border: 0; border-bottom: 1px dashed var(--border);
+    text-align: right; overflow-wrap: anywhere; white-space: normal;
+  }
+  .table.table-stack td:last-child { border-bottom: 0; }
+  .table.table-stack td::before {
+    content: attr(data-label); flex-shrink: 0; text-align: left; color: var(--text-muted);
+    font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .table.table-stack td[data-label=""] { justify-content: flex-start; text-align: left; }
+  .table.table-stack td[data-label=""]::before { display: none; }
+  .table.table-stack .perm-group-row { box-shadow: none; border: 0; background: none; padding: 0.75rem 0 0.25rem; margin: 0; }
+  .table-responsive:has(> .table-stack) { overflow-x: visible; }
 }

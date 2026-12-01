@@ -247,7 +247,7 @@ export function Permisos() {
             Marca qué roles tienen cada permiso. Los cambios se guardan al instante.
           </p>
           <div className="table-responsive perm-matrix-wrap">
-            <table className="table perm-matrix">
+            <table className="table perm-matrix table-stack">
               <thead>
                 <tr>
                   <th>Permiso</th>
@@ -266,7 +266,7 @@ export function Permisos() {
                     </tr>
                     {grupo.items.map((p) => (
                       <tr key={p.codigo}>
-                        <td>
+                        <td data-label="">
                           <div className="perm-meta">
                             <code className="perm-code">{p.codigo}</code>
                             <div className="perm-desc">{p.descripcion}</div>
@@ -277,7 +277,7 @@ export function Permisos() {
                           const isRolAdminPermisos =
                             rol.nombreRol === 'ADMIN' && p.codigo === 'PERMISOS_GESTIONAR'
                           return (
-                            <td key={rol.idRol} className="perm-cell-center">
+                            <td key={rol.idRol} className="perm-cell-center" data-label={rol.nombreRol}>
                               <input
                                 type="checkbox"
                                 aria-label={`${rol.nombreRol} – ${p.codigo}`}

@@ -100,7 +100,7 @@ export function Usuarios() {
           <EmptyState title="No hay usuarios registrados." />
         ) : (
           <div className="table-responsive">
-            <table className="table">
+            <table className="table table-stack">
               <thead>
                 <tr>
                   <th>Nombre</th>
@@ -112,10 +112,10 @@ export function Usuarios() {
               <tbody>
                 {usuarios.map((u) => (
                   <tr key={u.idUser}>
-                    <td>{u.nombreCompleto}</td>
-                    <td>{u.email}</td>
-                    <td>{u.documento}</td>
-                    <td>
+                    <td data-label="Nombre">{u.nombreCompleto}</td>
+                    <td data-label="Email">{u.email}</td>
+                    <td data-label="Documento">{u.documento}</td>
+                    <td data-label="Roles">
                       <div className="admin-roles-list">
                         {u.roles.map((r) => (
                           <Badge key={r.idRol}>{r.nombreRol}</Badge>

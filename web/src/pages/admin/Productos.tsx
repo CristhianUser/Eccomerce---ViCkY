@@ -494,7 +494,7 @@ export function Productos() {
           <EmptyState title="No hay productos registrados." />
         ) : (
           <div className="table-responsive">
-            <table className="table">
+            <table className="table table-stack">
               <thead>
                 <tr>
                   <th>Código</th>
@@ -510,12 +510,12 @@ export function Productos() {
                   const activo = productoSeleccionado?.id === p.id
                   return (
                     <tr key={p.id}>
-                      <td><Badge>{p.codigoProducto}</Badge></td>
-                      <td>{p.nombreProducto}</td>
-                      <td>{p.categoria?.nombreCategoria}</td>
-                      <td>{etiquetaGenero(p.genero)}</td>
-                      <td className="muted">{p.descripcionProducto}</td>
-                      <td>
+                      <td data-label="Código"><Badge>{p.codigoProducto}</Badge></td>
+                      <td data-label="Nombre">{p.nombreProducto}</td>
+                      <td data-label="Categoría">{p.categoria?.nombreCategoria}</td>
+                      <td data-label="Género">{etiquetaGenero(p.genero)}</td>
+                      <td data-label="Descripción" className="muted">{p.descripcionProducto}</td>
+                      <td data-label="Acciones">
                         <div className="admin-row-actions">
                           <Can permiso="PRODUCTO_VER">
                             <IconButton
@@ -566,7 +566,7 @@ export function Productos() {
             <EmptyState title="Este producto aún no tiene variantes." />
           ) : (
             <div className="table-responsive">
-              <table className="table">
+              <table className="table table-stack">
                 <thead>
                   <tr>
                     <th>Foto</th>
@@ -582,7 +582,7 @@ export function Productos() {
                 <tbody>
                   {variantes.map((v) => (
                     <tr key={v.id}>
-                      <td>
+                      <td data-label="Foto">
                         {v.foto1 ? (
                           <img
                             src={v.foto1}
@@ -593,16 +593,16 @@ export function Productos() {
                           <span className="muted">Sin foto</span>
                         )}
                       </td>
-                      <td><Badge>{v.codigoVariante}</Badge></td>
-                      <td>{v.color}</td>
-                      <td>{v.talla}</td>
-                      <td className="price">S/ {Number(v.precio).toFixed(2)}</td>
-                      <td>
+                      <td data-label="Código"><Badge>{v.codigoVariante}</Badge></td>
+                      <td data-label="Color">{v.color}</td>
+                      <td data-label="Talla">{v.talla}</td>
+                      <td data-label="Precio" className="price">S/ {Number(v.precio).toFixed(2)}</td>
+                      <td data-label="Estado">
                         <Badge tone={v.estado && v.stock > 0 ? 'ok' : 'danger'}>
                           {v.estado && v.stock > 0 ? 'Activo' : 'Agotado'}
                         </Badge>
                       </td>
-                      <td>
+                      <td data-label="Stock">
                         {soloStock ? (
                           <div className="admin-stock-row">
                             <Input
@@ -632,7 +632,7 @@ export function Productos() {
                           v.stock
                         )}
                       </td>
-                      <td>
+                      <td data-label="Acciones">
                         <div className="admin-row-actions">
                           <Can permiso="PRODUCTO_CREAR">
                             <IconButton label="Editar variante" variant="edit" onClick={() => abrirEditarVariante(v)}>
