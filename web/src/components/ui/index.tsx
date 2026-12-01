@@ -215,15 +215,24 @@ export function EmptyState({ title, description, action }: { title: string; desc
 
 // vertical: menú lateral (p. ej. módulos de Admin)
 export function Tabs<T extends string>({ tabs, value, onChange, vertical = false }: { tabs: { value: T; label: string }[]; value: T; onChange: (v: T) => void; vertical?: boolean }) {
+  // Con más de 3 pestañas, en celular se muestra un desplegable en vez de la fila (CSS: .tabs-select)
+  const muchas = tabs.length > 3
   return (
-    <div className={cx('tabs', vertical && 'tabs-vertical')} role="tablist" aria-orientation={vertical ? 'vertical' : 'horizontal'}>
-      {tabs.map((t) => (
-        <button key={t.value} type="button" role="tab" aria-selected={t.value === value}
-          className={cx('tab', t.value === value && 'tab-active')} onClick={() => onChange(t.value)}>
-          {t.label}
-        </button>
-      ))}
-    </div>
+    <>
+      {muchas && (
+        <select className="input tabs-select" aria-label="Sección" value={value} onChange={(e) => onChange(e.target.value as T)}>
+          {tabs.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+        </select>
+      )}
+      <div className={cx('tabs', vertical && 'tabs-vertical', muchas && 'tabs-many')} role="tablist" aria-orientation={vertical ? 'vertical' : 'horizontal'}>
+        {tabs.map((t) => (
+          <button key={t.value} type="button" role="tab" aria-selected={t.value === value}
+            className={cx('tab', t.value === value && 'tab-active')} onClick={() => onChange(t.value)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+    </>
   )
 }
 

@@ -1675,3 +1675,10 @@ input[type="checkbox"], input[type="radio"] {
   .user-menu, .auth-links, .cart-label { display: none; }
   .announcement-bar { font-size: 0.65rem; letter-spacing: 0.06em; padding: 0.4rem 0.75rem; }
 }
+/* Celular: filas de navegación largas pasan a desplegable; los pasos del carrito bajan de línea */
+.tabs-select { display: none; }
+@media (max-width: 640px) {
+  .tabs-select { display: block; width: 100%; }
+  .tabs.tabs-many { display: none; }
+  .cart-steps { flex-wrap: wrap; row-gap: 0.4rem; overflow-x: visible; }
+}

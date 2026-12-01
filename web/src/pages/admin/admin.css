@@ -357,17 +357,18 @@
 /* Media queries */
 @media (max-width: 1000px) {
   .perm-user-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr); /* 1fr no encoge bajo su contenido */
   }
 }
 
 @media (max-width: 900px) {
   .admin-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr); /* 1fr no encoge bajo su contenido */
     gap: 1rem;
   }
   .admin-sidebar {
     position: static;
+    min-width: 0;
   }
 }
 
