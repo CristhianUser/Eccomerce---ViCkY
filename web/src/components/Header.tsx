@@ -115,11 +115,21 @@ export function Header() {
                 Admin
               </Link>
             )}
-            {me && (
+            {me ? (
               <div className="mt-2">
                 <Button variant="ghost" size="sm" block onClick={handleLogout}>
                   <LogOut size={18} strokeWidth={1.5} className="btn-icon" aria-hidden="true" />
                   <span>Cerrar sesión ({me.nombreCompleto || me.email})</span>
+                </Button>
+              </div>
+            ) : (
+              <div className="mobile-auth">
+                <Button variant="ghost" size="sm" block onClick={() => { setMenuMovilAbierto(false); navigate('/login') }}>
+                  <User size={18} strokeWidth={1.5} className="btn-icon" aria-hidden="true" />
+                  <span>Iniciar sesión</span>
+                </Button>
+                <Button variant="primary" size="sm" block onClick={() => { setMenuMovilAbierto(false); navigate('/registro') }}>
+                  Registrarse
                 </Button>
               </div>
             )}
